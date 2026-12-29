@@ -1,0 +1,62 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // An admin is a signed-in user with a document at admins/{their user id}.
+    // Those documents can only be created from the Firebase console.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function shortText(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function isNewLead(lead) {
+      return lead.keys().hasOnly(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
+        && lead.keys().hasAll(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
+        && lead.type in ['quote', 'renewal', 'claim', 'contact']
+        && shortText(lead.name, 80) && lead.name.size() >= 2
+        && lead.mobile is string && lead.mobile.matches('^[6-9][0-9]{9}$')
+        && shortText(lead.product, 80)
+        && shortText(lead.details, 1500)
+        && shortText(lead.message, 1000)
+        && shortText(lead.page, 120)
+        && lead.status == 'New'
+        && lead.createdAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Visitors may add a lead. Only an admin may see, change or delete one.
+    match /policy_leads/{id} {
+      allow create: if isNewLead(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Texts changed in the admin panel. Anyone may read them, because they are the website.
+    match /site_content/{id} {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['entries', 'updatedAt'])
+        && request.resource.data.entries is map;
+    }
+
+    // Pictures uploaded in the admin panel.
+    match /site_images/{id} {
+      allow get: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.data[0:11] == 'data:image/';
+      allow delete: if isAdmin();
+    }
+
+    // Everything else stays closed.
+  }
+}

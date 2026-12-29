@@ -1,14 +1,28 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
-import { initDb } from './utils/db'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/libre-franklin';
+import '@fontsource-variable/anek-latin';
+import '@fontsource/kalam/400.css';
+import './index.css';
+import App from './App';
+import { clearOldSiteData } from './lib/clearOldSiteData';
+import { startContent } from './lib/liveContent';
 
-// Initialize the simulated database
-initDb();
+clearOldSiteData();
 
-createRoot(document.getElementById('root')).render(
+const root = createRoot(document.getElementById('root'));
+let version = 0;
+
+const render = () => root.render(
   <StrictMode>
-    <App />
+    <BrowserRouter key={version}>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
-)
+);
+
+startContent(() => {
+  version += 1;
+  render();
+}).then(render);

@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { RouterProvider, createHashRouter } from 'react-router-dom';
+import Editor from './Editor';
+import Leads from './Leads';
+import Overview from './Overview';
+import Shell from './Shell';
+import SignIn from './SignIn';
+import Website from './Website';
+import { store } from './lib/store';
+
+const router = createHashRouter([{
+  element: <Shell />,
+  children: [
+    { path: '/', element: <Overview /> },
+    { path: '/enquiries', element: <Leads /> },
+    { path: '/enquiries/:openId', element: <Leads /> },
+    { path: '/website', element: <Website /> },
+    { path: '/website/:id', element: <Editor /> },
+    { path: '*', element: <Overview /> },
+  ],
+}]);
+
+const App = () => {
+  const [session, setSession] = useState({ state: 'loading' });
+  useEffect(() => store.watchSession(setSession), []);
+
+  if (session.state === 'loading') return <p className="loading" role="status">Loading</p>;
+  if (session.state === 'signed-out') return <SignIn />;
+  if (session.state === 'admin') return <RouterProvider router={router} />;
+
+  return (
+    <div className="card access">
+      {session.state === 'no-access' ? (
+        <>
+          <h1>This account is not an admin yet</h1>
+          <p>In the Firebase console, open Firestore and create a document in the collection <code>admins</code> with this ID:</p>
+          <p><code className="uid">{session.uid}</code></p>
+        </>
+      ) : (
+        <>
+          <h1>Could not check your access</h1>
+          <p>Check your internet connection. If it works, the database rules may not be published yet.</p>
+        </>
+      )}
+      <div className="row">
+        <button type="button" className="button" onClick={() => window.location.reload()}>Try again</button>
+        <button type="button" className="button button-plain" onClick={store.signOut}>Sign out</button>
+      </div>
+    </div>
+  );
+};
+
+export default App;

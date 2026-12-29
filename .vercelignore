@@ -8,3 +8,8 @@ replit_temp2
 artifacts/policyperfect-mobile
 attached_assets
 .expo-shared
+# Old SMS and vehicle lookup functions. Not used by the site; they hold keys and have no limits.
+api
+admin-portal
+pp
+scratch

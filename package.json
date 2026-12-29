@@ -10,6 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.1",
+    "@fontsource-variable/libre-franklin": "^6.0.1",
+    "@fontsource/kalam": "^6.0.0",
     "@tailwindcss/vite": "^4.3.0",
     "archiver": "^8.0.0",
     "autoprefixer": "^10.5.0",

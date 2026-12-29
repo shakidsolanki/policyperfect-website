@@ -1,6 +1,6 @@
 export const site = {
   name: 'Policy Perfect Insurance',
-  url: 'https://policyperfect.co.in',
+  url: 'https://policyperfect.in',
   phone: '+91 75749 48768',
   whatsapp: '+91 75749 48768',
   email: 'policyperfect.1@gmail.com',

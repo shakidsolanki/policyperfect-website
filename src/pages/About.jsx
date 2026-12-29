@@ -8,6 +8,8 @@ import { site } from '../data/site';
 
 const text = pages.about;
 
+const initials = (name) => name.split(' ').map(([letter]) => letter).slice(0, 2).join('');
+
 const About = () => (
   <>
     <SEO title={text.seoTitle} description={text.seoDescription} />
@@ -21,7 +23,10 @@ const About = () => (
         <Paragraphs text={text.foundersText} />
         <div className="founders">
           {text.founders.map(({ name, role, photo }) => (
-            <div key={name} data-reveal>{photo && <Picture src={photo} alt={name} loading="lazy" />}<strong>{name}</strong><span>{role}</span></div>
+            <div key={name} data-reveal>
+              {photo ? <Picture src={photo} alt={name} loading="lazy" /> : <span className="founder-initials" aria-hidden="true">{initials(name)}</span>}
+              <p><strong>{name}</strong>{role}</p>
+            </div>
           ))}
         </div>
       </section>

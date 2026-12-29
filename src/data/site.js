@@ -3,11 +3,13 @@ export const site = {
   url: 'https://policyperfect.in',
   phone: '+91 75749 48768',
   whatsapp: '+91 75749 48768',
-  email: 'policyperfect.1@gmail.com',
-  addressLines: ['D-217, Joyos Hubtown, Modhera Circle', 'Near GSRTC Bus Port, Mahesana', 'Gujarat 384001'],
+  email: 'shakidsolanki@policyperfect.in',
+  addressLines: ['D-217, 2nd Floor, Joyos Hubtown', 'Modhera Circle, near GSRTC Bus Port', 'Mahesana (Mehsana), Gujarat 384002'],
   hours: 'Monday to Saturday, 9 am to 7 pm',
   sunday: 'Sunday by appointment',
-  mapUrl: 'https://www.google.com/maps/search/?api=1&query=Joyos+Hubtown+Modhera+Circle+Mahesana+384001',
+  mapUrl: 'https://maps.app.goo.gl/cgF46dno89hEn7FT9',
+  // Our place on Google Maps, for the map on the contact page.
+  mapEmbed: 'https://www.google.com/maps?cid=4648868303212310317&hl=en&output=embed',
   since: '1 August 2024',
   logo: '/logo.png',
   // Shown in the footer and legal pages once filled, e.g. 'IRDAI registration no. ...'

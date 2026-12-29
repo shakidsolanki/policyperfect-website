@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { pages } from '../data/pages';
-import { isValidMobile, saveLead } from './leads';
+import { saveLead } from './leads';
+import { isValidMobile } from './mobile';
 
 // The database refuses these in a name as well (see firestore.rules).
 const LINK = /https?:|www\.|[<>]/i;

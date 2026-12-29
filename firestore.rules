@@ -62,6 +62,84 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- Policies and claims in the customer account ----
+
+    // The mobile number a customer proved with an SMS code, as +91 and ten digits.
+    // Accounts made with an email have none and can open nothing here.
+    function signedInMobile() {
+      return request.auth != null && 'phone_number' in request.auth.token ? request.auth.token.phone_number : null;
+    }
+
+    // `viewers` holds the numbers that may see a policy or claim: the customer and the agent.
+    function isViewer(paper) {
+      return signedInMobile() != null && signedInMobile() in paper.viewers;
+    }
+
+    function isDay(value) {
+      return value is string && value.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$');
+    }
+
+    // At most 4 MB, kept in parts because one document holds less than 1 MB.
+    function isFile(file) {
+      return file.keys().hasOnly(['name', 'type', 'size', 'parts']) && file.keys().hasAll(['name', 'type', 'size', 'parts'])
+        && shortText(file.name, 120)
+        && file.type in ['application/pdf', 'image/jpeg', 'image/png']
+        && file.size is int && file.size > 0 && file.size <= 4194304
+        && file.parts is int && file.parts >= 1 && file.parts <= 5;
+    }
+
+    // A customer may send a policy for checking. The number of places per mobile number is
+    // limited by the document id: 919812345678-1 up to 919812345678-60.
+    function isPolicyRequest(id, policy) {
+      return signedInMobile() != null
+        && signedInMobile().matches('^[+]91[6-9][0-9]{9}$')
+        && id.matches(signedInMobile()[1:13] + '-([1-9]|[1-5][0-9]|60)')
+        && policy.keys().hasOnly(['viewers', 'holder', 'mobile', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
+        && policy.keys().hasAll(['viewers', 'holder', 'mobile', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
+        && policy.viewers == [signedInMobile()]
+        && policy.requestedBy == signedInMobile()
+        && shortText(policy.holder, 80) && policy.holder.size() >= 2 && !hasLink(policy.holder)
+        && policy.mobile is string && policy.mobile.matches('^[6-9][0-9]{9}$')
+        && policy.agentMobile == ''
+        && shortText(policy.product, 80) && policy.product.size() >= 2
+        && shortText(policy.insurer, 80)
+        && shortText(policy.number, 60)
+        && shortText(policy.about, 120)
+        && (policy.starts == '' || isDay(policy.starts))
+        && isDay(policy.expires)
+        && policy.premium == '' && policy.note == '' && policy.reason == ''
+        && policy.status == 'waiting'
+        && isFile(policy.file)
+        && policy.createdAt == request.time && policy.updatedAt == request.time;
+    }
+
+    match /policies/{id} {
+      allow read: if isViewer(resource.data) || isAdmin();
+      allow create: if isPolicyRequest(id, request.resource.data) || isAdmin();
+      allow update, delete: if isAdmin();
+
+      match /parts/{part} {
+        function parent() { return /databases/$(database)/documents/policies/$(id); }
+        allow read: if isAdmin() || isViewer(get(parent()).data);
+        // A customer sends the file together with the policy, and can never change it later.
+        allow create: if isAdmin()
+          || (!exists(parent())
+            && isPolicyRequest(id, getAfter(parent()).data)
+            && part in ['0', '1', '2', '3', '4']
+            && int(part) < getAfter(parent()).data.file.parts
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes
+            && request.resource.data.data.size() <= 900000);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Only the office writes claims. The customer and the agent can follow them.
+    match /claims/{id} {
+      allow read: if isViewer(resource.data) || isAdmin();
+      allow write: if isAdmin();
+    }
+
     // Everything else stays closed.
   }
 }

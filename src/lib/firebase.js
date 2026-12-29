@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore/lite';
 
 // This web config is public by design. Access is controlled by firestore.rules.
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyD35KFc4xxq3Vn6-5cnB5MnNWcmghgJcRM',
   authDomain: 'policy-perfect.firebaseapp.com',
   projectId: 'policy-perfect',

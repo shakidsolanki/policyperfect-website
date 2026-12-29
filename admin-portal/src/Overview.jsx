@@ -1,5 +1,6 @@
 import { Phone } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
+import { expiryText, isClosed, isDue, nextFirst } from '../../src/lib/policies.js';
 import { TYPES, monthStart, perDay, timeSince } from './lib/leads';
 
 const DAYS = 14;
@@ -11,9 +12,12 @@ const change = (now, before) => {
 };
 
 const Overview = () => {
-  const { leads } = useOutletContext();
+  const { leads, policies, claims } = useOutletContext();
   if (!leads) return <p className="empty" role="status">Loading enquiries</p>;
 
+  const toCheck = policies?.filter(({ status }) => status === 'waiting').length ?? 0;
+  const due = (policies ?? []).filter((policy) => policy.status === 'active' && isDue(policy)).sort(nextFirst);
+  const openClaims = claims?.filter((claim) => !isClosed(claim)).length ?? 0;
   const waiting = leads.filter(({ status }) => status === 'New');
   const since = monthStart(0);
   const today = new Date();
@@ -65,6 +69,20 @@ const Overview = () => {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="card waiting">
+          <div className="card-top"><h2>{due.length ? `${due.length} renewals in 60 days` : 'No renewals in 60 days'}</h2>{due.length > 0 && <Link to="/policies?show=Due+in+60+days">See all</Link>}</div>
+          <ul>
+            {due.slice(0, WAITING_SHOWN).map((policy) => (
+              <li key={policy.id}>
+                <Link to={`/policies/${policy.id}`}><strong>{policy.holder}</strong><span>{[policy.product, policy.about].filter(Boolean).join(', ')}</span></Link>
+                <span className="wait">{expiryText(policy)}</span>
+                <a className="call" href={`tel:+91${policy.mobile}`} aria-label={`Call ${policy.holder}`}><Phone size={16} aria-hidden="true" /><span>{policy.mobile}</span></a>
+              </li>
+            ))}
+          </ul>
+          <p className="card-links"><Link to="/policies?show=To+check">{toCheck} {toCheck === 1 ? 'policy' : 'policies'} to check</Link><Link to="/claims">{openClaims} open {openClaims === 1 ? 'claim' : 'claims'}</Link></p>
         </section>
 
         <section className="card">

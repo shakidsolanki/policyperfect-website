@@ -9,6 +9,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { build } from 'vite';
+import { allowSignIn } from './csp.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const at = (...parts) => path.join(root, ...parts);
@@ -44,7 +45,7 @@ const emptyShell = (template) => template
 
 const main = async () => {
   await build({ root, logLevel: 'warn', build: { ssr: at('src/entry-server.jsx'), outDir: SERVER, emptyOutDir: true, copyPublicDir: false } });
-  const { fetchSaved, headTags, listPages, oldPaths, putSavedContent, renderPage, site } = await import(pathToFileURL(path.join(SERVER, 'entry-server.js')));
+  const { ACCOUNT, fetchSaved, headTags, listPages, oldPaths, putSavedContent, renderPage, site } = await import(pathToFileURL(path.join(SERVER, 'entry-server.js')));
 
   const content = await fetchSaved();
   if (content === null) throw new Error('The texts from the admin panel could not be read. No pages were written.');
@@ -54,7 +55,7 @@ const main = async () => {
 
   const pageHtml = (address) => {
     const { html, head } = renderPage(address);
-    if (head.robots === 'noindex') throw new Error(`${address} is an unknown page`);
+    if (head.robots === 'noindex' && address !== ACCOUNT) throw new Error(`${address} is an unknown page`);
     const tags = [
       `<title>${escapeHtml(head.title)}</title>`,
       ...headTags(head).map(tagHtml),
@@ -66,11 +67,11 @@ const main = async () => {
     return shell.replace('</head>', () => `  ${tags.join('\n    ')}\n  </head>`).replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
   };
 
-  const { main: pages, repeats } = listPages();
-  for (const address of [...pages, ...repeats]) {
+  const { main: pages, others } = listPages();
+  for (const address of [...pages, ...others]) {
     const folder = path.join(DIST, address);
     await mkdir(folder, { recursive: true });
-    await writeFile(path.join(folder, 'index.html'), pageHtml(address));
+    await writeFile(path.join(folder, 'index.html'), address === ACCOUNT ? allowSignIn(pageHtml(address)) : pageHtml(address));
   }
   await writeFile(path.join(DIST, 'fallback.html'), shell.replace('</head>', '  <title>Policy Perfect Insurance</title>\n    <meta name="robots" content="noindex" />\n  </head>'));
 
@@ -90,7 +91,7 @@ const main = async () => {
     routes,
     spa_fallback: '/fallback.html',
   }, null, 2));
-  console.log(`${pages.length} pages and ${repeats.length} quote pages written, ${Object.keys(oldPaths).length} old addresses redirected`);
+  console.log(`${pages.length} pages and ${others.length} other pages written, ${Object.keys(oldPaths).length} old addresses redirected`);
 };
 
 await main();

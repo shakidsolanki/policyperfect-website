@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import ContactBar from './components/ContactBar';
 import Home from './pages/Home';
 import Product from './pages/Product';
+import Account from './pages/Account';
 import Quote from './pages/Quote';
 import Renewal from './pages/Renewal';
 import Claims from './pages/Claims';
@@ -16,6 +17,7 @@ import AllInsurance from './pages/AllInsurance';
 import NotFound from './pages/NotFound';
 import { oldPaths, shownProducts } from './data/products';
 import { legalPages } from './data/legal';
+import { ACCOUNT } from './lib/accountLinks';
 import { useReveal } from './lib/useReveal';
 
 const ScrollToTop = () => {
@@ -50,6 +52,7 @@ const App = () => {
         <Route path="/all-insurance" element={<AllInsurance />} />
         <Route path="/policy-renewal" element={<Renewal />} />
         <Route path="/claim-assistance" element={<Claims />} />
+        <Route path={ACCOUNT} element={<Account />} />
         <Route path="/about-us" element={<About />} />
         <Route path="/contact-us" element={<Contact />} />
         {Object.entries(oldPaths).map(([from, to]) => (

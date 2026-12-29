@@ -5,7 +5,7 @@ import { STATUSES, TYPES, answersOf, formatDate } from './lib/leads';
 const LeadDetail = ({ lead, onClose, onDelete, onChange }) => {
   const [note, setNote] = useState(lead.note);
   const [saved, setSaved] = useState(false);
-  const greeting = `Hello ${lead.name}, this is Policy Perfect Insurance, Mahesana. You contacted us${lead.product ? ` about ${lead.product.toLowerCase()}` : ''}.`;
+  const greeting = `Hello ${lead.name}, this is Policy Perfect Insurance. You contacted us${lead.product ? ` about ${lead.product.toLowerCase()}` : ''}.`;
 
   const saveNote = async () => setSaved(await onChange({ note }));
 

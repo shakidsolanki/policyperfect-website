@@ -9,7 +9,7 @@ const LABELS = {
   questions: 'Questions on the form', placeholder: 'Example inside the box', required: 'Must be answered', options: 'Choices', type: 'Kind of answer', min: 'Smallest number', max: 'Largest number',
   steps: 'Steps', papers: 'Papers needed', rejected: 'Why claims are rejected', safer: 'What helps', life: 'Life and health', general: 'General', items: 'List', sections: 'Sections', summary: 'Summary', updated: 'Date line', fields: 'Extra boxes on the form',
   facts: 'Figures', founders: 'Founders', role: 'Role', links: 'Menu links', footerLinks: 'Footer links', menu: 'Names in the page menu', whatsappMessage: 'First WhatsApp message', clocks: 'Time limits', health: 'Health', rulesInfo: 'Checked on', checked: 'Date',
-  local: 'Heading about the office', localText: 'Text about the office', buyerRights: 'When you buy or cancel', claimRules: 'Limits on rejecting a claim', complaintSteps: 'How to complain', healthRules: 'Health insurance', lifeRules: 'Life insurance', motorRules: 'Motor insurance', ruleSources: 'Sources', taxRules: 'GST', workRules: 'Workers', renewRows: 'Renewal times',
+  local: 'Heading about helping all over India', localText: 'Text about helping all over India', mapEmbed: 'Map on the contact page', on: 'Customers can sign in (needs paid SMS in Firebase)', closed: 'Text while sign-in is off', buyerRights: 'When you buy or cancel', claimRules: 'Limits on rejecting a claim', complaintSteps: 'How to complain', healthRules: 'Health insurance', lifeRules: 'Life insurance', motorRules: 'Motor insurance', ruleSources: 'Sources', taxRules: 'GST', workRules: 'Workers', renewRows: 'Renewal times',
 };
 
 const words = (key) => key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (letter) => letter.toUpperCase()).replace('Seo', 'Google');
@@ -72,6 +72,7 @@ export const findProblems = (id, value) => {
     if (typeof item === 'string') {
       if (!item && MUST_HAVE.has(key)) problems[path] = 'This cannot be empty.';
       else if (item && (key === 'url' || key === 'mapUrl') && !isWeb(item)) problems[path] = 'Write the full link, starting with https://';
+      else if (item && key === 'mapEmbed' && !item.startsWith('https://www.google.com/maps')) problems[path] = 'Use a map link that starts with https://www.google.com/maps';
       else if ((key === 'phone' || key === 'whatsapp') && id === 'site' && !/^\d{10,12}$/.test(item.replace(/\D/g, ''))) problems[path] = 'Write a 10-digit number.';
       else if (key === 'email' && id === 'site' && !/^\S+@\S+\.\S+$/.test(item)) problems[path] = 'Check this email address.';
       return;

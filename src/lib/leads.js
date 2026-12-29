@@ -1,13 +1,6 @@
+import { cleanMobile } from './mobile';
+
 const SAVE_TIMEOUT_MS = 15000;
-
-export const cleanMobile = (value) => {
-  const digits = String(value).replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
-  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
-  return digits;
-};
-
-export const isValidMobile = (value) => /^[6-9]\d{9}$/.test(cleanMobile(value));
 
 export const formatDetails = (details) =>
   Object.entries(details)

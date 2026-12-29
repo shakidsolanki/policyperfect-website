@@ -5,6 +5,7 @@ import { pages } from '../data/pages';
 import { site, telLink } from '../data/site';
 import { shownProducts } from '../data/products';
 import { legalPages } from '../data/legal';
+import { openLinks } from '../lib/accountLinks';
 
 const text = pages.frame;
 const popular = ['car-insurance', 'commercial-vehicle-insurance', 'health-insurance', 'life-insurance', 'business-insurance'];
@@ -26,7 +27,7 @@ const Footer = () => (
       </nav>
       <nav aria-label="Help">
         <h2>{text.footerHelp}</h2>
-        {text.footerLinks.map(({ to, label }) => <Link key={to} to={to}>{label}</Link>)}
+        {openLinks(text.footerLinks).map(({ to, label }) => <Link key={to} to={to}>{label}</Link>)}
       </nav>
       <nav aria-label="Legal">
         <h2>{text.footerLegal}</h2>

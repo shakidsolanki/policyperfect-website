@@ -25,6 +25,10 @@ const Contact = () => (
             </dd>
           </div>
         </dl>
+        <section className="map">
+          <h2>{text.mapTitle}</h2>
+          <iframe src={site.mapEmbed} title={`${site.name}, ${site.addressLines.join(', ')}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+        </section>
       </div>
       <aside><LeadForm type="contact" title={text.formTitle} button={text.formButton} messageLabel={text.formMessage} /></aside>
     </div>

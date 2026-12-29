@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { RouterProvider, createHashRouter } from 'react-router-dom';
+import Claims from './Claims';
 import Editor from './Editor';
 import Leads from './Leads';
 import Overview from './Overview';
+import Policies from './Policies';
 import Shell from './Shell';
 import SignIn from './SignIn';
 import Website from './Website';
@@ -14,6 +16,10 @@ const router = createHashRouter([{
     { path: '/', element: <Overview /> },
     { path: '/enquiries', element: <Leads /> },
     { path: '/enquiries/:openId', element: <Leads /> },
+    { path: '/policies', element: <Policies /> },
+    { path: '/policies/:openId', element: <Policies /> },
+    { path: '/claims', element: <Claims /> },
+    { path: '/claims/:openId', element: <Claims /> },
     { path: '/website', element: <Website /> },
     { path: '/website/:id', element: <Editor /> },
     { path: '*', element: <Overview /> },

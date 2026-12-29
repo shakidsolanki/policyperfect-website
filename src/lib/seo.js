@@ -5,13 +5,19 @@ const SHARE_PICTURE = '/share.jpg';
 const OFFICE = `${site.url}/#office`;
 const WEBSITE = `${site.url}/#website`;
 
+const INDIA = { '@type': 'Country', name: 'India' };
+
 const phoneNumber = () => {
   const digits = site.phone.replace(/\D/g, '');
   return `+${digits.length === 10 ? `91${digits}` : digits}`;
 };
 
+// Google wants 09:00, the page says "9 am to 7 pm".
+const clockTimes = () => [...site.hours.matchAll(/(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)/gi)]
+  .map(([, hour, minutes = '00', half]) => `${String((Number(hour) % 12) + (half.toLowerCase() === 'pm' ? 12 : 0)).padStart(2, '0')}:${minutes}`);
+
 const office = () => ({
-  '@type': 'FinancialService',
+  '@type': 'InsuranceAgency',
   '@id': OFFICE,
   name: site.name,
   url: `${site.url}/`,
@@ -29,12 +35,13 @@ const office = () => ({
     addressCountry: 'IN',
   },
   hasMap: site.mapUrl,
-  areaServed: [{ '@type': 'City', name: 'Mahesana', alternateName: 'Mehsana' }, { '@type': 'State', name: 'Gujarat' }],
-  openingHoursSpecification: [{
+  geo: { '@type': 'GeoCoordinates', latitude: 23.5940086, longitude: 72.3811897 },
+  areaServed: INDIA,
+  openingHoursSpecification: clockTimes().length !== 2 ? undefined : [{
     '@type': 'OpeningHoursSpecification',
     dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    opens: '09:00',
-    closes: '19:00',
+    opens: clockTimes()[0],
+    closes: clockTimes()[1],
   }],
 });
 
@@ -52,7 +59,7 @@ const service = (url, { name, description }) => ({
   serviceType: name,
   url,
   provider: { '@id': OFFICE },
-  areaServed: { '@type': 'City', name: 'Mahesana' },
+  areaServed: INDIA,
 });
 
 const questions = (url, faq) => ({

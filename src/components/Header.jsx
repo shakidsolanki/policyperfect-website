@@ -5,6 +5,7 @@ import Art from './Art';
 import Picture from './Picture';
 import { pages } from '../data/pages';
 import { groups, shownProducts } from '../data/products';
+import { openLinks } from '../lib/accountLinks';
 import { site, telLink, whatsappLink } from '../data/site';
 
 const text = pages.frame;
@@ -83,7 +84,7 @@ const Header = () => {
                 </div>
               </div>
             </div>
-            {text.links.map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
+            {openLinks(text.links).map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
           </nav>
 
           <Link className="button button-small header-cta" to="/get-quote" onClick={closeAll}>{text.button}</Link>

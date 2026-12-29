@@ -29,3 +29,7 @@ dist-ssr
 .env
 .env.*
 /api/
+
+# Built website, written by "npm run build"
+/build/
+/deploy/

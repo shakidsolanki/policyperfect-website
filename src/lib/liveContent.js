@@ -3,9 +3,9 @@ import { applyContent } from '../data/content';
 const HOST = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1' ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
 const DOCUMENTS = `${HOST}/v1/projects/policy-perfect/databases/(default)/documents`;
 const CACHE_KEY = 'pp-content';
-const FIRST_VISIT_WAIT_MS = 800;
 
-const readSaved = () => {
+/** The texts kept from the last visit, or null. */
+export const readKept = () => {
   try {
     return localStorage.getItem(CACHE_KEY);
   } catch {
@@ -21,7 +21,7 @@ const keep = (text) => {
   }
 };
 
-const parse = (text) => {
+export const parseContent = (text) => {
   try {
     return Object.fromEntries(Object.entries(JSON.parse(text)).map(([id, json]) => [id, JSON.parse(json)]));
   } catch {
@@ -30,7 +30,7 @@ const parse = (text) => {
 };
 
 /** Loads the texts saved in the admin panel, as one string to compare and store. Null when that fails. */
-const fetchSaved = async () => {
+export const fetchSaved = async () => {
   try {
     const response = await fetch(`${DOCUMENTS}/site_content/live`);
     if (response.status === 404) return '{}';
@@ -43,28 +43,21 @@ const fetchSaved = async () => {
   }
 };
 
-/**
- * Shows the last known texts at once and calls `onChange` if newer ones arrive.
- * A visitor who has started typing keeps the page as it is until the next visit.
- */
-export const startContent = async (onChange) => {
-  const stored = readSaved();
-  let shown = stored ?? '{}';
-  let started = false;
-  let typing = false;
-  applyContent(parse(shown));
-  document.addEventListener('input', () => { typing = true; }, { once: true, capture: true });
+/** Loads the newest texts and keeps them for the next visit. */
+export const loadContent = async () => {
+  const text = await fetchSaved();
+  if (text !== null) keep(text);
+  return text;
+};
 
-  const fresh = fetchSaved().then((text) => {
-    if (text === null) return;
-    keep(text);
-    if (text === shown || typing) return;
-    shown = text;
-    applyContent(parse(text));
-    if (started) onChange();
-  });
-  if (stored === null) await Promise.race([fresh, new Promise((resolve) => { setTimeout(resolve, FIRST_VISIT_WAIT_MS); })]);
-  started = true;
+let shown = null;
+
+/** Puts texts into the pages. Tells whether anything has to be drawn again. */
+export const showContent = (text) => {
+  if (text === null || text === shown) return false;
+  shown = text;
+  applyContent(parseContent(text));
+  return true;
 };
 
 /** Pictures uploaded in the admin panel are kept in the database under an id that never changes. */

@@ -9,6 +9,8 @@ const STAGGER_MS = 70;
 const MAX_STEPS = 9;
 const DONE_MS = 1500;
 
+let firstPage = true;
+
 /** Brings content in as it scrolls into view, one item after another. */
 export const useReveal = (pathname) => {
   useLayoutEffect(() => {
@@ -31,7 +33,10 @@ export const useReveal = (pathname) => {
       });
     }, { rootMargin: '0px 0px -7% 0px' });
 
-    const targets = [...document.querySelectorAll(TARGETS)].filter((element) => !element.closest('.form, .header'));
+    // The first page is readable before this code runs. What a visitor already sees must not disappear again.
+    const alreadySeen = (element) => firstPage && element.getBoundingClientRect().top < window.innerHeight;
+    const targets = [...document.querySelectorAll(TARGETS)].filter((element) => !element.closest('.form, .header') && !alreadySeen(element));
+    firstPage = false;
     targets.forEach((element) => {
       element.classList.add('reveal');
       observer.observe(element);

@@ -5,8 +5,11 @@ import '@fontsource-variable/anek-latin';
 import App from './App';
 import './admin.css';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Another website could show the panel inside its own page to steal clicks. Nothing is drawn there.
+if (window.top === window.self) {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}

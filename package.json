@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "cross-env CI=false vite build",
+    "build": "vite build && node scripts/prerender.js",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -13,25 +13,13 @@
     "@fontsource-variable/anek-latin": "^6.0.1",
     "@fontsource-variable/libre-franklin": "^6.0.1",
     "@fontsource/kalam": "^6.0.0",
-    "@tailwindcss/vite": "^4.3.0",
-    "archiver": "^8.0.0",
-    "autoprefixer": "^10.5.0",
-    "cross-env": "^10.1.0",
     "firebase": "^12.14.0",
-    "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",
-    "postcss": "^8.5.15",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-hook-form": "^7.76.1",
-    "react-router-dom": "^7.16.0",
-    "tailwindcss": "^4.3.0",
-    "xlsx": "^0.18.5"
+    "react-router-dom": "^7.16.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.7",
-    "@babel/parser": "^7.29.7",
-    "@babel/traverse": "^7.29.7",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

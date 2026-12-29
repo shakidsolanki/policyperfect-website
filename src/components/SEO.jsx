@@ -1,30 +1,44 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { site } from '../data/site';
+import { builtHead, headFor, headTags } from '../lib/seo';
 
-const setTag = (selector, tag, attributes) => {
-  let element = document.head.querySelector(selector);
+const setTag = ([tag, attributes]) => {
+  const [key, value] = Object.entries(attributes)[0];
+  let element = document.head.querySelector(`${tag}[${key}="${value}"]`);
   if (!element) {
     element = document.createElement(tag);
     document.head.appendChild(element);
   }
-  Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+  Object.entries(attributes).forEach(([name, content]) => element.setAttribute(name, content));
 };
 
-const SEO = ({ title, description, noindex = false }) => {
-  const { pathname } = useLocation();
+const setGraph = (graph) => {
+  document.getElementById('page-data')?.remove();
+  if (!graph) return;
+  const element = document.createElement('script');
+  element.id = 'page-data';
+  element.type = 'application/ld+json';
+  element.textContent = JSON.stringify(graph);
+  document.head.appendChild(element);
+};
+
+const keepForBuild = (head) => {
+  if (import.meta.env.SSR) builtHead.current = head;
+};
+
+/** Title, description and structured data of a page. See headFor for the options. */
+const SEO = (page) => {
+  const pathname = useLocation().pathname.replace(/\/+$/, '') || '/';
+  const head = headFor({ ...page, pathname });
+  const text = JSON.stringify(head);
+  keepForBuild(head);
 
   useEffect(() => {
-    const url = `${site.url}${pathname}`;
-    const fullTitle = pathname === '/' ? title : `${title} | Policy Perfect Insurance`;
-    document.title = fullTitle;
-    setTag('meta[name="description"]', 'meta', { name: 'description', content: description });
-    setTag('meta[name="robots"]', 'meta', { name: 'robots', content: noindex ? 'noindex' : 'index, follow' });
-    setTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: fullTitle });
-    setTag('meta[property="og:description"]', 'meta', { property: 'og:description', content: description });
-    setTag('meta[property="og:url"]', 'meta', { property: 'og:url', content: url });
-    setTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: url });
-  }, [title, description, noindex, pathname]);
+    const current = JSON.parse(text);
+    document.title = current.title;
+    headTags(current).forEach(setTag);
+    setGraph(current.graph);
+  }, [text]);
 
   return null;
 };

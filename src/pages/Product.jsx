@@ -11,6 +11,7 @@ import { guides } from '../data/guides';
 import { pages } from '../data/pages';
 import { shownProducts } from '../data/products';
 import * as rules from '../data/rules';
+import { fill } from '../lib/fill';
 
 const text = pages.product;
 
@@ -20,7 +21,13 @@ const Product = ({ product }) => {
 
   return (
     <>
-      <SEO title={product.name} description={`${product.line}. What ${product.name.toLowerCase()} covers, how to claim, why claims are rejected and how to get a quote.`} />
+      <SEO
+        title={fill(text.seoTitle, { insurance: product.name })}
+        description={fill(text.seoDescription, { insurance: product.name })}
+        heading={product.name}
+        product={{ name: product.name, description: product.intro }}
+        faq={guide.faq}
+      />
       <PageHead title={product.name} art={product.icon} photo={product.photo} form={<QuoteForm product={product} />}>
         <p>{product.intro}</p>
       </PageHead>
@@ -83,6 +90,11 @@ const Product = ({ product }) => {
             <div className="faq">
               {guide.faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
             </div>
+          </section>
+
+          <section id="office">
+            <h2>{fill(text.local, { insurance: product.name })}</h2>
+            <p><Rich>{text.localText}</Rich></p>
           </section>
         </div>
         <aside className="related">

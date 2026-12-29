@@ -18,7 +18,7 @@ const Quote = () => {
   if (product) {
     return (
       <>
-        <SEO title={`${product.name} quote`} description={`Ask for a ${product.name.toLowerCase()} quote. Leave your number and our Mahesana office will call you.`} />
+        <SEO canonical={`/${product.slug}`} title={`${product.name} quote`} description={`Ask for a ${product.name.toLowerCase()} quote. Leave your number and our Mahesana office will call you.`} />
         <PageHead title={`${product.name} ${text.word}`} art={product.icon} photo={product.photo} form={<QuoteForm product={product} key={product.slug} />}>
           <ul className="list-yes">{text.steps.map((step) => <li key={step}>{step}</li>)}</ul>
           <p><Link to="/get-quote">{text.other}</Link></p>

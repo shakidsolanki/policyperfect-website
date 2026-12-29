@@ -1,11 +1,12 @@
 /**
  * Every sentence on the pages that is not part of a guide, a form or a legal page.
  * The admin panel edits these. {phone}, {email}, {hours}, {sunday}, {since}, {address} and {name}
- * are replaced with the office details, and [text](/address) makes a link.
+ * are replaced with the office details, {insurance} on the insurance pages with its name,
+ * and [text](/address) makes a link.
  */
 export const pages = {
   home: {
-    seoTitle: 'Policy Perfect Insurance | Insurance advice in Mahesana, Gujarat',
+    seoTitle: 'Insurance in Mahesana, Gujarat | Car, health, life | Policy Perfect',
     seoDescription: 'An insurance advisory office in Mahesana. Get a quote for car, truck, health, life and business insurance, renew a policy or get help with a claim.',
     title: 'Insurance help from an office in Mahesana',
     intro: 'Choose what you want to insure and leave your number. We call you with quotes and explain what each policy leaves out.',
@@ -71,7 +72,7 @@ export const pages = {
     caption: 'The kind of notes we make when we go through a policy with you. Amounts are only an example.',
   },
   about: {
-    seoTitle: 'About us',
+    seoTitle: 'About our insurance office in Mahesana',
     seoDescription: 'Policy Perfect is an insurance advisory and assistance office in Mahesana, Gujarat, started in August 2024.',
     title: 'A local office you can walk into',
     intro: 'Policy Perfect started on {since} in Mahesana. We help people choose, renew and use their insurance.',
@@ -96,7 +97,7 @@ export const pages = {
     officeButton: 'Contact us',
   },
   contact: {
-    seoTitle: 'Contact',
+    seoTitle: 'Contact our insurance office in Mahesana',
     seoDescription: 'Call {phone}, send a WhatsApp message or visit our insurance office near Modhera Circle, Mahesana.',
     title: 'Call, write or come by',
     intro: '{hours}. {sunday}.',
@@ -112,7 +113,7 @@ export const pages = {
     formMessage: 'Your message',
   },
   renewal: {
-    seoTitle: 'Renew a policy',
+    seoTitle: 'Insurance policy renewal in Mahesana',
     seoDescription: 'Renew a car, bike, health or other insurance policy, even if it has expired. Send us the details and we will call you.',
     title: 'Renew a policy, even if it has expired',
     intro: 'You do not have to stay with the same insurer. Renewal is the right time to check whether the policy still fits.',
@@ -129,7 +130,7 @@ export const pages = {
     ],
   },
   claims: {
-    seoTitle: 'Claim help',
+    seoTitle: 'Insurance claim help in Mahesana',
     seoDescription: 'Claim steps, papers, time limits and reasons for rejection for vehicle, health, life, property and other insurance.',
     title: 'Help with an insurance claim',
     intro: 'Choose what happened to see the steps. If someone is hurt, call 112 before anything else.',
@@ -149,7 +150,7 @@ export const pages = {
     ],
   },
   rules: {
-    seoTitle: 'Insurance rules and your rights',
+    seoTitle: 'IRDAI insurance rules and your rights',
     seoDescription: 'IRDAI rules in plain language: claim time limits, waiting periods, free look, cancellation, portability, GST and how to complain.',
     title: 'Insurance rules and your rights',
     intro: 'The insurance regulator, IRDAI, sets rules that every insurer must follow. These are the ones that matter most when you buy, renew or claim.',
@@ -170,7 +171,7 @@ export const pages = {
     menu: { buying: 'Buying', time: 'Claim time limits', rejection: 'Rejection', health: 'Health', motor: 'Motor', life: 'Life', gst: 'GST', complaint: 'Complaints' },
   },
   all: {
-    seoTitle: 'All insurance',
+    seoTitle: 'All types of insurance in Mahesana',
     seoDescription: 'Every type of insurance we help with, from cars and health to crops, cargo and machinery, with a guide and a quote form for each.',
     title: 'All insurance',
     intro: 'Search by what you own, what you do or the name of a policy.',
@@ -178,7 +179,7 @@ export const pages = {
     nothing: 'Nothing matches that word. [Ask us](/contact-us) and we will find out.',
   },
   quote: {
-    seoTitle: 'Get a quote',
+    seoTitle: 'Get an insurance quote in Mahesana',
     seoDescription: 'Choose the insurance you need and leave your number. Our office in Mahesana calls you back with quotes.',
     title: 'What do you want to insure?',
     intro: 'Each insurance has its own short form. If you are not sure, call {phone}.',
@@ -188,6 +189,8 @@ export const pages = {
     other: 'Choose a different insurance',
   },
   product: {
+    seoTitle: '{insurance} in Mahesana',
+    seoDescription: '{insurance} in Mahesana: what it covers, what it leaves out, claim steps and papers. Leave your number and our office calls you with quotes.',
     menu: { cover: 'Cover', types: 'Types', price: 'Premium', claim: 'Claim', rejection: 'Rejection', rules: 'Rules', questions: 'Questions' },
     covers: 'What is covered',
     excludes: 'What is usually not covered',
@@ -205,6 +208,8 @@ export const pages = {
     rules: 'Rules that protect you',
     rulesText: 'The free look, cancellation and complaint rules are on our page about [insurance rules and your rights](/insurance-rules).',
     questions: 'Questions people ask',
+    local: '{insurance} in Mahesana',
+    localText: 'Our office is in Mahesana, also written Mehsana, near Modhera Circle and the GSRTC bus port. Bring your old policy if you have one, or talk to us on the phone or WhatsApp. [Phone, address and map](/contact-us).',
     related: 'Related insurance',
   },
   forms: {

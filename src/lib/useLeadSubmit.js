@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import { pages } from '../data/pages';
 import { isValidMobile, saveLead } from './leads';
 
+// The database refuses these in a name as well (see firestore.rules).
+const LINK = /https?:|www\.|[<>]/i;
+
 const findErrors = ({ name, mobile }) => {
   const errors = {};
-  if (name.trim().length < 2) errors.name = pages.forms.nameError;
+  if (name.trim().length < 2 || LINK.test(name)) errors.name = pages.forms.nameError;
   if (!isValidMobile(mobile)) errors.mobile = pages.forms.mobileError;
   return errors;
 };

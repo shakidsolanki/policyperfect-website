@@ -38,7 +38,7 @@ const Footer = () => (
         <Rich>{text.footerNote}</Rich>
         {site.registration && ` ${site.registration}`}
       </p>
-      <p>© {new Date().getFullYear()} {site.name}</p>
+      <p suppressHydrationWarning>© {new Date().getFullYear()} {site.name}</p>
     </div>
   </footer>
 );

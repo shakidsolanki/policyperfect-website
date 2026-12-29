@@ -14,11 +14,16 @@ service cloud.firestore {
       return value is string && value.size() <= max;
     }
 
+    // Advertising robots put web addresses in the name.
+    function hasLink(text) {
+      return text.matches('(?is).*(https?:|www[.]|[<>]).*');
+    }
+
     function isNewLead(lead) {
       return lead.keys().hasOnly(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
         && lead.keys().hasAll(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
         && lead.type in ['quote', 'renewal', 'claim', 'contact']
-        && shortText(lead.name, 80) && lead.name.size() >= 2
+        && shortText(lead.name, 80) && lead.name.size() >= 2 && !hasLink(lead.name)
         && lead.mobile is string && lead.mobile.matches('^[6-9][0-9]{9}$')
         && shortText(lead.product, 80)
         && shortText(lead.details, 1500)

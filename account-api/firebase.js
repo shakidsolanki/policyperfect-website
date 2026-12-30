@@ -14,5 +14,3 @@ const app = initializeApp({
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-// Plain web requests start faster than Firestore's usual connection in a function that often sleeps.
-if (!isTest) db.settings({ preferRest: true });

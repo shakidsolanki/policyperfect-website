@@ -5,7 +5,7 @@ import Art from './Art';
 import Picture from './Picture';
 import { pages } from '../data/pages';
 import { groups, shownProducts } from '../data/products';
-import { openLinks } from '../lib/accountLinks';
+import { ACCOUNT } from '../lib/accountLinks';
 import { site, telLink, whatsappLink } from '../data/site';
 
 const text = pages.frame;
@@ -84,9 +84,10 @@ const Header = () => {
                 </div>
               </div>
             </div>
-            {openLinks(text.links).map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
+            {text.links.filter(({ to }) => to !== ACCOUNT).map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
           </nav>
 
+          {pages.account.on && <Link className="button button-plain button-small header-sign-in" to={ACCOUNT} onClick={closeAll}>{pages.account.signIn}</Link>}
           <Link className="button button-small header-cta" to="/get-quote" onClick={closeAll}>{text.button}</Link>
           <button type="button" className="menu-button" aria-expanded={menuOpen} aria-controls="site-nav" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}

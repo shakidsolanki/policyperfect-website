@@ -141,6 +141,7 @@ main { animation: page-in 350ms var(--ease); }
 .topbar + .header-scrolled { border-radius: 0 0 24px 24px; box-shadow: var(--shadow); }
 .header-bar { position: relative; display: flex; align-items: center; gap: 24px; min-height: 76px; }
 .logo { flex-shrink: 0; }
+.header-sign-in + .header-cta { margin-left: -12px; }
 .nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .nav-link { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: 500 16px/1.3 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color 160ms var(--ease), background-color 160ms var(--ease); }
 .product-list-open .menu-group { animation: rise 420ms var(--ease) backwards; }
@@ -436,7 +437,7 @@ main { animation: page-in 350ms var(--ease); }
 
 @media (max-width: 1120px) {
   .menu-button { display: flex; }
-  .header-cta { margin-left: auto; }
+  .header-cta, .header-sign-in { margin-left: auto; }
   .nav { position: absolute; top: 100%; left: 0; right: 0; display: block; max-height: calc(100svh - 160px); overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 0 0 24px 24px; background: #fff; box-shadow: var(--shadow-high); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 200ms var(--ease), transform 200ms var(--ease), visibility 200ms; }
   .nav-open { visibility: visible; opacity: 1; transform: none; }
   .nav-link { width: 100%; justify-content: space-between; padding: 14px 12px; font-size: 17px; }
@@ -471,7 +472,10 @@ main { animation: page-in 350ms var(--ease); }
   .header-bar { min-height: 64px; }
   .header-cta { display: none; }
   .menu-button { margin-left: auto; }
-  .logo img { width: 164px; }
+  .header-bar { gap: 12px; }
+  .header-sign-in { padding-inline: 12px; white-space: nowrap; }
+  .header-sign-in ~ .menu-button { margin-left: 0; }
+  .logo img { width: min(164px, 44vw); height: auto; }
   .nav { left: -16px; right: -16px; }
   .hero-grid { grid-template-columns: 1fr; gap: 20px; padding-block: 32px 8px; }
   .hero h1 { max-width: none; }

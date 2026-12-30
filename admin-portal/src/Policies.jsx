@@ -29,7 +29,7 @@ const Policies = () => {
 
   const found = useMemo(() => {
     const words = search.trim().toLowerCase();
-    return (policies ?? []).filter((policy) => !words || [policy.holder, policy.mobile, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about].join(' ').toLowerCase().includes(words)).sort(nextFirst);
+    return (policies ?? []).filter((policy) => !words || [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about].join(' ').toLowerCase().includes(words)).sort(nextFirst);
   }, [policies, search]);
   const visible = found.filter(TABS[tab]);
   const open = policies?.find(({ id }) => id === openId);
@@ -79,7 +79,7 @@ const Policies = () => {
             <input type="search" placeholder="Name, number, vehicle or insurer" aria-label="Search policies" value={search} onChange={(event) => filter('search', event.target.value)} />
           </div>
           {!policies && <p className="empty" role="status">Loading policies</p>}
-          {policies && !visible.length && <p className="empty">{policies.length ? 'Nothing matches.' : 'No policies yet. Add one, and the customer can download it with their mobile number.'}</p>}
+          {policies && !visible.length && <p className="empty">{policies.length ? 'Nothing matches.' : 'No policies yet. Add one, and the customer can download it from their account.'}</p>}
           <ul>
             {visible.map((policy) => (
               <li key={policy.id}>

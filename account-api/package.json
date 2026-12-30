@@ -1,0 +1,14 @@
+{
+  "name": "policyperfect-account-api",
+  "private": true,
+  "type": "module",
+  "description": "Sends sign-in codes and renewal reminders by email. Runs as one AWS Lambda function.",
+  "scripts": {
+    "dev": "node dev.js",
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "nodemailer": "^11.4.1"
+  }
+}

@@ -9,7 +9,6 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { build } from 'vite';
-import { allowSignIn } from './csp.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const at = (...parts) => path.join(root, ...parts);
@@ -71,7 +70,7 @@ const main = async () => {
   for (const address of [...pages, ...others]) {
     const folder = path.join(DIST, address);
     await mkdir(folder, { recursive: true });
-    await writeFile(path.join(folder, 'index.html'), address === ACCOUNT ? allowSignIn(pageHtml(address)) : pageHtml(address));
+    await writeFile(path.join(folder, 'index.html'), pageHtml(address));
   }
   await writeFile(path.join(DIST, 'fallback.html'), shell.replace('</head>', '  <title>Policy Perfect Insurance</title>\n    <meta name="robots" content="noindex" />\n  </head>'));
 

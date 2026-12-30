@@ -18,11 +18,19 @@ export const viewersOf = ({ mobile, agentMobile }) => [...new Set([mobile, agent
 const toDate = (value) => value?.toDate?.() ?? null;
 
 export const normalisePolicy = (data) => ({
-  holder: '', mobile: '', agentMobile: '', product: '', insurer: '', number: '', about: '', starts: '', expires: '', premium: '', note: '', reason: '', requestedBy: '', file: null,
+  holder: '', mobile: '', email: '', agentMobile: '', product: '', insurer: '', number: '', about: '', starts: '', expires: '', premium: '', note: '', reason: '', requestedBy: '', file: null,
   ...data,
   status: ['active', 'waiting', 'rejected'].includes(data.status) ? data.status : 'waiting',
   createdAt: toDate(data.createdAt),
   updatedAt: toDate(data.updatedAt),
+});
+
+export const normaliseAccount = (data) => ({
+  email: '', name: '', reminders: true,
+  ...data,
+  mobile: withoutCountryCode(data.mobile),
+  status: ['linked', 'waiting', 'refused'].includes(data.status) ? data.status : 'waiting',
+  createdAt: toDate(data.createdAt),
 });
 
 export const normaliseClaim = (data) => ({
@@ -104,7 +112,7 @@ export const downloadPolicies = async (policies, { office = false } = {}) => {
     ['Insurer', 22, ({ insurer }) => text(insurer)], ['Policy number', 24, ({ number: value }) => text(value)],
     ['Starts on', 14, ({ starts }) => day(starts)], ['Premium', 12, ({ premium }) => text(premium)],
     ['Status', 18, ({ status }) => text(STATUS_WORDS[status])],
-    ...(office ? [['Agent mobile', 14, ({ agentMobile }) => text(agentMobile)]] : []),
+    ...(office ? [['Email', 28, ({ email }) => text(email)], ['Agent mobile', 14, ({ agentMobile }) => text(agentMobile)]] : []),
     ['Note', 34, ({ note }) => text(note)],
   ];
   const head = columns.map(([value]) => ({ value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#14294f' }));

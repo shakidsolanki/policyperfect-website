@@ -12,10 +12,11 @@ const change = (now, before) => {
 };
 
 const Overview = () => {
-  const { leads, policies, claims } = useOutletContext();
+  const { leads, policies, claims, accounts } = useOutletContext();
   if (!leads) return <p className="empty" role="status">Loading enquiries</p>;
 
   const toCheck = policies?.filter(({ status }) => status === 'waiting').length ?? 0;
+  const newAccounts = accounts?.filter(({ status }) => status === 'waiting').length ?? 0;
   const due = (policies ?? []).filter((policy) => policy.status === 'active' && isDue(policy)).sort(nextFirst);
   const openClaims = claims?.filter((claim) => !isClosed(claim)).length ?? 0;
   const waiting = leads.filter(({ status }) => status === 'New');
@@ -82,7 +83,7 @@ const Overview = () => {
               </li>
             ))}
           </ul>
-          <p className="card-links"><Link to="/policies?show=To+check">{toCheck} {toCheck === 1 ? 'policy' : 'policies'} to check</Link><Link to="/claims">{openClaims} open {openClaims === 1 ? 'claim' : 'claims'}</Link></p>
+          <p className="card-links"><Link to="/policies?show=To+check">{toCheck} {toCheck === 1 ? 'policy' : 'policies'} to check</Link><Link to="/customers?show=To+check">{newAccounts} {newAccounts === 1 ? 'customer' : 'customers'} to check</Link><Link to="/claims">{openClaims} open {openClaims === 1 ? 'claim' : 'claims'}</Link></p>
         </section>
 
         <section className="card">

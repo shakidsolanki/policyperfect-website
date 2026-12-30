@@ -1,18 +1,3 @@
-/** The account page also signs people in by SMS, for which Google first checks that they are no robot. */
-const ROBOT_CHECK = 'https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/';
-
-const SIGN_IN = {
-  'script-src': ROBOT_CHECK,
-  'connect-src': 'https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com/recaptcha/',
-  'frame-src': 'https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/',
-};
-
-export const allowSignIn = (html) => Object.entries(SIGN_IN).reduce((page, [rule, addresses]) => {
-  const next = page.replace(`${rule} `, `${rule} ${addresses} `);
-  if (next === page) throw new Error(`The security policy has no ${rule}`);
-  return next;
-}, html);
-
 /**
  * Adds a content security policy to the built page: the browser then refuses scripts,
  * frames and connections that are not on the list, even if someone manages to inject them.

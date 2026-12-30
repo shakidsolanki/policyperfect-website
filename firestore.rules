@@ -64,15 +64,30 @@ service cloud.firestore {
 
     // ---- Policies and claims in the customer account ----
 
-    // The mobile number a customer proved with an SMS code, as +91 and ten digits.
-    // Accounts made with an email have none and can open nothing here.
+    // Written by the function in account-api, which proves the email with a code. The number is
+    // only what the customer typed, so it counts after the office linked it to that email.
+    match /accounts/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, delete: if isAdmin();
+      allow get: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['waiting', 'linked', 'refused'];
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reminders'])
+        && request.resource.data.reminders is bool;
+    }
+
+    // The linked mobile number of the person signed in, as +91 and ten digits, or null.
     function signedInMobile() {
-      return request.auth != null && 'phone_number' in request.auth.token ? request.auth.token.phone_number : null;
+      let account = request.auth == null ? null : get(/databases/$(database)/documents/accounts/$(request.auth.uid));
+      return account != null && account.data.status == 'linked' ? account.data.mobile : null;
     }
 
     // `viewers` holds the numbers that may see a policy or claim: the customer and the agent.
     function isViewer(paper) {
-      return signedInMobile() != null && signedInMobile() in paper.viewers;
+      let mobile = signedInMobile();
+      return mobile != null && mobile in paper.viewers;
     }
 
     function isDay(value) {
@@ -91,16 +106,19 @@ service cloud.firestore {
     // A customer may send a policy for checking. The number of places per mobile number is
     // limited by the document id: 919812345678-1 up to 919812345678-60.
     function isPolicyRequest(id, policy) {
-      return signedInMobile() != null
-        && signedInMobile().matches('^[+]91[6-9][0-9]{9}$')
-        && id.matches(signedInMobile()[1:13] + '-([1-9]|[1-5][0-9]|60)')
-        && policy.keys().hasOnly(['viewers', 'holder', 'mobile', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
-        && policy.keys().hasAll(['viewers', 'holder', 'mobile', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
-        && policy.viewers == [signedInMobile()]
-        && policy.requestedBy == signedInMobile()
+      let sender = signedInMobile();
+      return sender != null
+        && sender.matches('^[+]91[6-9][0-9]{9}$')
+        && id.matches(sender[1:13] + '-([1-9]|[1-5][0-9]|60)')
+        && policy.keys().hasOnly(['viewers', 'holder', 'mobile', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
+        && policy.keys().hasAll(['viewers', 'holder', 'mobile', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'status', 'reason', 'requestedBy', 'file', 'createdAt', 'updatedAt'])
+        && policy.viewers == [sender]
+        && policy.requestedBy == sender
         && shortText(policy.holder, 80) && policy.holder.size() >= 2 && !hasLink(policy.holder)
         && policy.mobile is string && policy.mobile.matches('^[6-9][0-9]{9}$')
         && policy.agentMobile == ''
+        // Only the office writes an email here, because it can link an account to the number.
+        && policy.email == ''
         && shortText(policy.product, 80) && policy.product.size() >= 2
         && shortText(policy.insurer, 80)
         && shortText(policy.number, 60)
@@ -114,8 +132,8 @@ service cloud.firestore {
     }
 
     match /policies/{id} {
-      allow read: if isViewer(resource.data) || isAdmin();
-      allow create: if isPolicyRequest(id, request.resource.data) || isAdmin();
+      allow read: if isAdmin() || isViewer(resource.data);
+      allow create: if isAdmin() || isPolicyRequest(id, request.resource.data);
       allow update, delete: if isAdmin();
 
       match /parts/{part} {
@@ -136,7 +154,7 @@ service cloud.firestore {
 
     // Only the office writes claims. The customer and the agent can follow them.
     match /claims/{id} {
-      allow read: if isViewer(resource.data) || isAdmin();
+      allow read: if isAdmin() || isViewer(resource.data);
       allow write: if isAdmin();
     }
 

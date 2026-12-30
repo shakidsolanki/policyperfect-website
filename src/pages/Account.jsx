@@ -1,49 +1,50 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import SignIn from '../account/SignIn';
+import SignIn, { Details } from '../account/SignIn';
 import PageHead from '../components/PageHead';
 import { Rich } from '../components/Rich';
 import SEO from '../components/SEO';
 import { pages } from '../data/pages';
+import { whatsappLink } from '../data/site';
+import { fill } from '../lib/fill';
+import { withoutCountryCode } from '../lib/policies';
 
 const Papers = lazy(() => import('../account/Papers'));
 
 const text = pages.account;
-const RELOADED = 'pp-account-reloaded';
 
-/**
- * Google's robot check needs a looser security policy, which only this page is built with.
- * Someone who came here from another page of the site still has the strict one, so the page is
- * loaded again. That happens once, in case the page was served without its own policy.
- */
-const hasOwnPolicy = () => {
-  const policy = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content;
-  if (!policy || policy.includes('gstatic')) {
-    sessionStorage.removeItem(RELOADED);
-    return true;
-  }
-  if (sessionStorage.getItem(RELOADED)) return true;
-  sessionStorage.setItem(RELOADED, '1');
-  window.location.reload();
-  return false;
-};
-
-/** The number that is signed in, null when nobody is, undefined until that is known. */
-const useAccount = (on) => {
-  const [mobile, setMobile] = useState(undefined);
+/** Who is signed in: { email, account }, null when nobody is, undefined until that is known. */
+const useSession = (on) => {
+  const [session, setSession] = useState(undefined);
   useEffect(() => {
-    if (!on || !hasOwnPolicy()) return undefined;
+    if (!on) return undefined;
     let stop = null;
     let wanted = true;
     import('../account/accountStore')
-      .then(({ watchAccount }) => { if (wanted) stop = watchAccount(setMobile); })
-      .catch((error) => { console.error('The account could not be started:', error); setMobile(null); });
+      .then(({ watchAccount }) => { if (wanted) stop = watchAccount(setSession); })
+      .catch((error) => { console.error('The account could not be started:', error); setSession(null); });
     return () => { wanted = false; stop?.(); };
   }, [on]);
-  return mobile;
+  return [session, setSession];
+};
+
+const signOut = () => import('../account/accountStore').then(({ leave }) => leave());
+
+/** Signed in, but the papers are not open: the number is still being checked or was refused. */
+const Waiting = ({ session: { email, account, error } }) => {
+  const mobile = withoutCountryCode(account?.mobile);
+  const isWaiting = account?.status === 'waiting';
+  return (
+    <div className="form" role="status">
+      <h2>{error ? pages.forms.notLoaded : isWaiting ? text.checking : text.refused}</h2>
+      <p className="form-note"><Rich>{error ? text.loadError : fill(isWaiting ? text.checkingText : text.refusedText, { mobile })}</Rich></p>
+      {isWaiting && <p className="form-note"><a className="button" href={whatsappLink(fill(text.checkingMessage, { yourEmail: email }))} target="_blank" rel="noreferrer">{text.checkingButton}</a></p>}
+      <p className="form-links"><span>{email}</span><button type="button" onClick={signOut}>{text.signOut}</button></p>
+    </div>
+  );
 };
 
 const Account = () => {
-  const mobile = useAccount(text.on);
+  const [session, setSession] = useSession(text.on);
   if (!text.on) {
     return (
       <>
@@ -52,11 +53,17 @@ const Account = () => {
       </>
     );
   }
+  const isOpen = session?.account?.status === 'linked';
+  const panel = () => {
+    if (isOpen) return undefined;
+    if (!session) return <SignIn />;
+    return session.account || session.error ? <Waiting session={session} /> : <Details onSaved={setSession} />;
+  };
   return (
     <>
       <SEO title={text.seoTitle} description={text.seoDescription} faq={text.faq} />
-      <PageHead title={text.title} form={mobile ? undefined : <SignIn />}><p><Rich>{mobile ? text.introSignedIn : text.intro}</Rich></p></PageHead>
-      {mobile && <div className="wrap"><Suspense fallback={<p role="status">Loading your papers</p>}><Papers key={mobile} mobile={mobile} /></Suspense></div>}
+      <PageHead title={text.title} form={panel()}><p><Rich>{isOpen ? text.introSignedIn : text.intro}</Rich></p></PageHead>
+      {isOpen && <div className="wrap"><Suspense fallback={<p role="status">Loading your papers</p>}><Papers key={session.email} account={session.account} /></Suspense></div>}
       <section className="wrap article article-single">
         <h2>{text.faqTitle}</h2>
         <div className="faq">{text.faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>

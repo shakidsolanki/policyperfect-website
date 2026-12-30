@@ -6,7 +6,8 @@ import Input from './Input';
 import { productChoices } from './lib/site';
 import { store } from './lib/store';
 
-const FIELDS = ['holder', 'mobile', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'reason'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FIELDS = ['holder', 'mobile', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'reason'];
 const empty = Object.fromEntries(FIELDS.map((name) => [name, '']));
 
 /** An agent who sends the policy of a customer stays on it, so it does not vanish from their list. */
@@ -20,7 +21,8 @@ const startValues = (policy) => {
 const findProblems = (values, status) => {
   const found = {};
   if (values.holder.trim().length < 2) found.holder = 'Write the name on the policy.';
-  if (!isValidMobile(values.mobile)) found.mobile = 'Write a 10-digit mobile number. The customer signs in with it.';
+  if (!isValidMobile(values.mobile)) found.mobile = 'Write a 10-digit mobile number. The policy opens for this number.';
+  if (values.email.trim() && !EMAIL.test(values.email.trim())) found.email = 'Check this email address or leave it empty.';
   if (values.agentMobile && !isValidMobile(values.agentMobile)) found.agentMobile = 'Write a 10-digit mobile number or leave it empty.';
   if (!values.product) found.product = 'Choose one.';
   if (values.starts && !isDay(values.starts)) found.starts = 'Check this date.';
@@ -60,6 +62,7 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
     }
     setState('saving');
     const tidy = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
+    tidy.email = tidy.email.toLowerCase();
     const numbers = { mobile: cleanMobile(tidy.mobile), agentMobile: tidy.agentMobile && cleanMobile(tidy.agentMobile) };
     try {
       const id = await store.savePolicy(policy, { ...tidy, ...numbers, viewers: viewersOf(numbers), status, reason: status === 'rejected' ? tidy.reason : '' }, file);
@@ -102,6 +105,7 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
       <div className="record-grid">
         {input('holder', 'Name on the policy', { maxLength: 80 })}
         {input('mobile', 'Mobile number of the customer', { type: 'tel', maxLength: 16 })}
+        {input('email', 'Email of the customer, for sign-in and reminders', { type: 'email', maxLength: 120 })}
         {input('product', 'Insurance', { options: [...new Set([...productChoices.map(([, name]) => name), 'Other insurance', values.product].filter(Boolean))] })}
         {input('about', 'Vehicle number or who is covered', { maxLength: 120 })}
         {input('insurer', 'Insurance company', { maxLength: 80 })}

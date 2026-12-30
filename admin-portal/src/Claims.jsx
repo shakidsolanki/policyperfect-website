@@ -51,7 +51,7 @@ const Claims = () => {
           </div>
           <div className="filters"><input type="search" placeholder="Name, number or claim number" aria-label="Search claims" value={search} onChange={(event) => filter('search', event.target.value)} /></div>
           {!claims && <p className="empty" role="status">Loading claims</p>}
-          {claims && !visible.length && <p className="empty">{claims.length ? 'Nothing matches.' : 'No claims yet. Add one, and the customer can follow it with their mobile number.'}</p>}
+          {claims && !visible.length && <p className="empty">{claims.length ? 'Nothing matches.' : 'No claims yet. Add one, and the customer can follow it in their account.'}</p>}
           <ul>
             {visible.map((claim) => (
               <li key={claim.id}>

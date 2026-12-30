@@ -1,33 +1,53 @@
-/** Sign-in by SMS code and the papers of one mobile number. Loaded only on the account page. */
-import { RecaptchaVerifier, browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, signInWithPhoneNumber, signOut } from 'firebase/auth';
-import { Bytes, collection, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore/lite';
+/** Sign-in by a code sent by email, and the papers of the mobile number in that account. Loaded only on the account page. */
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, signInWithCustomToken, signOut } from 'firebase/auth';
+import { Bytes, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { app, firestore } from '../lib/firebase';
-import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode, withoutCountryCode } from '../lib/policies';
+import { ACCOUNT_API } from '../lib/accountLinks';
+import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode } from '../lib/policies';
 
 const PLACES = 60;
-const ROBOT_CHECK_MS = 60000;
 
 // Without the parts for Google or Facebook sign-in, which would load code from more addresses.
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
-if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1') {
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  auth.settings.appVerificationDisabledForTesting = true;
-}
+if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1') connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 
-let robotCheck = null;
-
-/** Sends the SMS. Resolves to a function that takes the code from it. */
-export const sendCode = async (mobile, container) => {
-  robotCheck?.clear();
-  const place = container.appendChild(document.createElement('div'));
-  robotCheck = new RecaptchaVerifier(auth, place, { size: 'invisible' });
-  // Google never answers when someone closes its picture puzzle, so waiting has to end by itself.
-  const givenUp = new Promise((_, reject) => { setTimeout(() => reject(new Error('The robot check was not finished')), ROBOT_CHECK_MS); });
-  const confirmation = await Promise.race([signInWithPhoneNumber(auth, withCountryCode(mobile), robotCheck), givenUp]);
-  return (code) => confirmation.confirm(code);
+const ask = async (action, values) => {
+  const response = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...values }), signal: AbortSignal.timeout(30000) });
+  const answer = await response.json();
+  if (!response.ok) throw Object.assign(new Error(`The server refused to ${action}`), { code: answer.problem });
+  return answer;
 };
 
-export const watchAccount = (onChange) => onAuthStateChanged(auth, (user) => onChange(user?.phoneNumber ? withoutCountryCode(user.phoneNumber) : null));
+export const sendCode = (email) => ask('send', { email });
+
+/** `details` are the name and mobile number of a new account. */
+export const checkCode = async (email, code, details) => {
+  const { token } = await ask('verify', { email, code, details });
+  await signInWithCustomToken(auth, token);
+};
+
+const accountOf = (user) => doc(firestore, 'accounts', user.uid);
+const readSession = async (user) => {
+  const saved = await getDoc(accountOf(user));
+  return { email: user.email, account: saved.exists() ? saved.data() : null };
+};
+
+/** Tells null when nobody is signed in, otherwise { email, account }, or { error } when it could not be loaded. */
+export const watchAccount = (onChange) => onAuthStateChanged(auth, async (user) => {
+  if (!user) return onChange(null);
+  try {
+    return onChange(await readSession(user));
+  } catch (error) {
+    console.error('The account could not be loaded:', error);
+    return onChange({ email: user.email, account: null, error: true });
+  }
+});
+
+export const saveDetails = async (details) => {
+  await ask('details', { idToken: await auth.currentUser.getIdToken(), details });
+  return readSession(auth.currentUser);
+};
+export const saveReminders = (reminders) => updateDoc(accountOf(auth.currentUser), { reminders });
 export const leave = () => signOut(auth);
 
 const papers = async (name, mobile) => {
@@ -61,7 +81,7 @@ export const requestPolicy = async (mobile, values, { info, parts }, policies) =
     const place = doc(firestore, 'policies', id);
     const batch = writeBatch(firestore);
     batch.set(place, {
-      ...values, agentMobile: '', premium: '', note: '', reason: '', status: 'waiting', file: info,
+      ...values, email: '', agentMobile: '', premium: '', note: '', reason: '', status: 'waiting', file: info,
       viewers: [withCountryCode(mobile)], requestedBy: withCountryCode(mobile), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
     parts.forEach((part, index) => batch.set(doc(collection(place, 'parts'), String(index)), { data: Bytes.fromUint8Array(part) }));

@@ -1,0 +1,68 @@
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { db } from './firebase.js';
+import { sendMail } from './mail.js';
+import { Problem } from './problem.js';
+
+const MINUTE = 60000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const CODE_LIVES = 10 * MINUTE;
+const WAIT_BETWEEN = 45000;
+const TRIES = 5;
+const PER_HOUR = 5;
+const PER_DAY = 10;
+const PER_ADDRESS_AN_HOUR = 30;
+// The mailbox may send 1,000 a day. The rest is kept for reminders and the office itself.
+const ALL_PER_DAY = 500;
+
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const codeRef = (email) => db.collection('codes').doc(sha256(email));
+
+/** Counts one use of `name`. Must run after all other reads of the transaction. */
+const counter = async (transaction, name, max, until) => {
+  const ref = db.collection('limits').doc(name);
+  const count = (await transaction.get(ref)).data()?.count ?? 0;
+  if (count >= max) throw new Problem('too-many');
+  return () => transaction.set(ref, { count: count + 1, until });
+};
+
+export const sendCode = async (email, ip) => {
+  const now = Date.now();
+  const code = String(randomInt(1000000)).padStart(6, '0');
+  const salt = randomBytes(16).toString('hex');
+
+  await db.runTransaction(async (transaction) => {
+    const sends = ((await transaction.get(codeRef(email))).data()?.sends ?? []).filter((time) => time > now - DAY);
+    if (sends.length >= PER_DAY || sends.filter((time) => time > now - HOUR).length >= PER_HOUR) throw new Problem('too-many');
+    if (sends.at(-1) > now - WAIT_BETWEEN) throw new Problem('too-soon');
+    const counted = [
+      await counter(transaction, `ip-${sha256(ip).slice(0, 32)}-${Math.floor(now / HOUR)}`, PER_ADDRESS_AN_HOUR, now + HOUR),
+      await counter(transaction, `all-${Math.floor(now / DAY)}`, ALL_PER_DAY, now + DAY),
+    ];
+    counted.forEach((save) => save());
+    transaction.set(codeRef(email), { hash: sha256(salt + code), salt, expires: now + CODE_LIVES, tries: 0, sends: [...sends, now], until: now + DAY });
+  });
+
+  await sendMail({
+    to: email,
+    subject: `${code} is your Policy Perfect code`,
+    lines: ['Use this code to sign in and see your policies:', { code }, 'It works for 10 minutes. Do not share it with anyone, not even with us.', 'If you did not ask for it, you can ignore this email.'],
+  });
+};
+
+/** A code works once, and only for a few tries. */
+export const checkCode = async (email, code) => {
+  // The wrong try has to be saved, so the transaction returns its answer instead of throwing it.
+  const problem = await db.runTransaction(async (transaction) => {
+    const saved = (await transaction.get(codeRef(email))).data();
+    if (!saved?.hash || saved.expires < Date.now()) return 'old-code';
+    if (saved.tries >= TRIES) return 'too-many-tries';
+    if (!timingSafeEqual(Buffer.from(saved.hash), Buffer.from(sha256(saved.salt + code)))) {
+      transaction.update(codeRef(email), { tries: saved.tries + 1 });
+      return 'wrong-code';
+    }
+    transaction.update(codeRef(email), { hash: '', salt: '' });
+    return '';
+  });
+  if (problem) throw new Problem(problem);
+};

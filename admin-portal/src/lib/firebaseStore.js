@@ -67,6 +67,10 @@ export const firebaseStore = {
   },
   deleteClaim: (id) => deleteDoc(doc(firestore, 'claims', id)),
 
+  watchAccounts: watchAll('accounts'),
+  setAccountStatus: (id, status) => updateDoc(doc(firestore, 'accounts', id), { status, updatedAt: serverTimestamp() }),
+  deleteAccount: (id) => deleteDoc(doc(firestore, 'accounts', id)),
+
   /** Saved texts are kept as JSON by id, in one document that the website reads. */
   watchContent: (onData, onError) => onSnapshot(content, (snapshot) => onData(snapshot.data()?.entries ?? {}), onError),
   saveText: (id, json) => setDoc(content, { entries: { [id]: json ?? deleteField() }, updatedAt: serverTimestamp() }, { merge: true }),

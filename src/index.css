@@ -394,6 +394,9 @@ main { animation: page-in 350ms var(--ease); }
 .papers-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .papers-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
 .papers-top > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 16px; }
+.tick input { width: 20px; height: 20px; accent-color: var(--blue); }
+.form-links a, .form-links span { align-self: center; overflow-wrap: anywhere; }
 .papers-message { margin-bottom: 16px; color: var(--good); font-weight: 600; }
 .add-policy { margin-bottom: 24px; }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin-top: 20px; }

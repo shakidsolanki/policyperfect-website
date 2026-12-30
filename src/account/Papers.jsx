@@ -3,9 +3,9 @@ import { Download, FileSpreadsheet, Plus } from 'lucide-react';
 import { Rich } from '../components/Rich';
 import { pages } from '../data/pages';
 import { saveLead } from '../lib/leads';
-import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, saveFile, stageOf } from '../lib/policies';
+import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, saveFile, stageOf, withoutCountryCode } from '../lib/policies';
 import AddPolicy from './AddPolicy';
-import { leave, loadFile, loadPapers } from './accountStore';
+import { leave, loadFile, loadPapers, saveReminders } from './accountStore';
 
 const text = pages.account;
 
@@ -65,8 +65,33 @@ const Claim = ({ claim }) => {
   );
 };
 
-/** Everything saved for the number that is signed in. */
-const Papers = ({ mobile }) => {
+/** The tick is moved at once, and back again if it could not be saved. */
+const Reminders = ({ initial }) => {
+  const [on, setOn] = useState(initial);
+  const [failed, setFailed] = useState(false);
+  const change = async (event) => {
+    const { checked } = event.target;
+    setOn(checked);
+    setFailed(false);
+    try {
+      await saveReminders(checked);
+    } catch (error) {
+      console.error('The choice was not saved:', error);
+      setOn(!checked);
+      setFailed(true);
+    }
+  };
+  return (
+    <>
+      <label className="tick"><input type="checkbox" checked={on} onChange={change} />{text.reminders}</label>
+      {failed && <p className="field-error" role="alert">{pages.forms.notSaved}</p>}
+    </>
+  );
+};
+
+/** Everything saved for the mobile number of the account that is signed in. */
+const Papers = ({ account }) => {
+  const mobile = withoutCountryCode(account.mobile);
   const [papers, setPapers] = useState(null);
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -86,7 +111,7 @@ const Papers = ({ mobile }) => {
 
   return (
     <div className="papers">
-      <div className="papers-bar"><p>Signed in as <strong>{mobile}</strong></p><button type="button" onClick={leave}>{text.signOut}</button></div>
+      <div className="papers-bar"><p>Signed in as <strong>{account.email}</strong>, mobile {mobile}</p><button type="button" onClick={leave}>{text.signOut}</button></div>
       {failed && <p className="form-failed" role="alert">{text.loadError}</p>}
       {!papers && !failed && <p role="status">Loading your papers</p>}
       {papers && (
@@ -99,6 +124,7 @@ const Papers = ({ mobile }) => {
                 {!adding && <button type="button" className="button button-small button-plain" onClick={() => { setAdding(true); setMessage(''); }}><Plus size={18} aria-hidden="true" />{text.add}</button>}
               </div>
             </div>
+            <Reminders initial={account.reminders !== false} />
             <p role="status" className={message ? 'papers-message' : undefined}>{message}</p>
             {adding && <AddPolicy mobile={mobile} policies={papers.policies} onSent={sent} onCancel={() => setAdding(false)} />}
             {papers.policies.length === 0 && !adding && <p>{text.noPolicies}</p>}

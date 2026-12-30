@@ -13,11 +13,12 @@ let leads = Array.from({ length: 46 }, (_, index) => {
 });
 const inDays = (days) => new Date(Date.now() + days * 24 * HOUR).toISOString().slice(0, 10);
 const files = {};
-let policies = [-20, 4, 18, 41, 75, 130, 220, 300].map((days, index) => ({ id: `policy-${index}`, viewers: [], holder: people[index], mobile: `98250${10000 + index * 731}`, agentMobile: '', product: products[index % 5][0], insurer: 'New India Assurance', number: `31/2026/${1000 + index}`, about: index % 2 ? '' : 'GJ02AB1234', starts: inDays(days - 365), expires: inDays(days), premium: '', note: '', reason: '', status: index === 2 ? 'waiting' : 'active', requestedBy: index === 2 ? '+919900011122' : '', file: null, createdAt: at(index * 30), updatedAt: at(index * 30) }));
+let policies = [-20, 4, 18, 41, 75, 130, 220, 300].map((days, index) => ({ id: `policy-${index}`, viewers: [], holder: people[index], mobile: `98250${10000 + index * 731}`, email: '', agentMobile: '', product: products[index % 5][0], insurer: 'New India Assurance', number: `31/2026/${1000 + index}`, about: index % 2 ? '' : 'GJ02AB1234', starts: inDays(days - 365), expires: inDays(days), premium: '', note: '', reason: '', status: index === 2 ? 'waiting' : 'active', requestedBy: index === 2 ? '+919900011122' : '', file: null, createdAt: at(index * 30), updatedAt: at(index * 30) }));
 let claims = [{ id: 'claim-0', viewers: [], holder: people[1], mobile: '9825010731', agentMobile: '', title: 'Car claim for GJ02AB1234', insurer: 'New India Assurance', claimNumber: 'C-55', policyNumber: '31/2026/1001', steps: [{ stage: 'Claim reported', date: inDays(-6), note: '' }, { stage: 'Survey or check', date: inDays(-3), note: 'The surveyor visits the garage on Monday.' }], createdAt: at(140), updatedAt: at(70) }];
+let accounts = [['waiting', 2], ['waiting', 9], ['linked', 1], ['refused', 6]].map(([status, person], index) => ({ id: `account-${index}`, email: `${people[person].toLowerCase().replace(' ', '.')}@example.com`, name: people[person], mobile: `+9198250${10000 + person * 731}`, status, reminders: index !== 2, createdAt: at(index * 20 + 2) }));
 let made = 0;
 const pictures = {};
-const watchers = { session: new Set(), leads: new Set(), policies: new Set(), claims: new Set(), content: new Set() };
+const watchers = { session: new Set(), leads: new Set(), policies: new Set(), claims: new Set(), accounts: new Set(), content: new Set() };
 const watch = (kind, read) => (onData) => {
   const send = () => onData(read());
   watchers[kind].add(send);
@@ -59,6 +60,9 @@ export const demoStore = {
     return id;
   },
   deleteClaim: async (id) => { claims = claims.filter((item) => item.id !== id); tell('claims'); },
+  watchAccounts: watch('accounts', () => accounts),
+  setAccountStatus: async (id, status) => { accounts = accounts.map((item) => (item.id === id ? { ...item, status } : item)); tell('accounts'); },
+  deleteAccount: async (id) => { accounts = accounts.filter((item) => item.id !== id); tell('accounts'); },
   watchContent: watch('content', () => entries),
   saveText: async (id, json) => {
     entries = { ...entries, [id]: json };

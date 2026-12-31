@@ -11,7 +11,7 @@ export const site = {
   // Our place on Google Maps, for the map on the contact page.
   mapEmbed: 'https://www.google.com/maps?cid=4648868303212310317&hl=en&output=embed',
   since: '1 August 2024',
-  logo: '/logo.png',
+  logo: '/policy-perfect-logo-1200.webp',
   // Shown in the footer and legal pages once filled, e.g. 'IRDAI registration no. ...'
   registration: '',
 };

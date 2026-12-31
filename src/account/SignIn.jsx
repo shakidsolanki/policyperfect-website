@@ -14,6 +14,8 @@ const messageFor = (code) => ({
   email: text.emailError, name: pages.forms.nameError, mobile: pages.forms.mobileError,
   'wrong-code': text.codeError, 'old-code': text.codeOld, 'too-many-tries': text.codeOld,
   'too-soon': text.tooSoon, 'too-many': text.tooMany, 'office-email': text.officeEmail,
+  network: 'Could not connect to the sign-in service. Check your connection and try again.',
+  'service-unavailable': 'The sign-in service returned an invalid response. Please try again later.',
 })[code] ?? text.sendError;
 const FIELD_OF = { email: 'email', name: 'name', mobile: 'mobile', 'wrong-code': 'code', 'old-code': 'code', 'too-many-tries': 'code' };
 

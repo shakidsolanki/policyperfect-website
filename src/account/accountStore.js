@@ -3,6 +3,7 @@ import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence
 import { Bytes, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { app, firestore } from '../lib/firebase';
 import { ACCOUNT_API } from '../lib/accountLinks';
+import { accountRequest } from './apiRequest';
 import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode } from '../lib/policies';
 
 const PLACES = 60;
@@ -11,12 +12,7 @@ const PLACES = 60;
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1') connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 
-const ask = async (action, values) => {
-  const response = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...values }), signal: AbortSignal.timeout(30000) });
-  const answer = await response.json();
-  if (!response.ok) throw Object.assign(new Error(`The server refused to ${action}`), { code: answer.problem });
-  return answer;
-};
+const ask = (action, values) => accountRequest(ACCOUNT_API, action, values);
 
 export const sendCode = (email) => ask('send', { email });
 

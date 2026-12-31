@@ -61,7 +61,7 @@ const Account = () => {
   };
   return (
     <>
-      <SEO title={text.seoTitle} description={text.seoDescription} faq={text.faq} />
+      <SEO title={text.seoTitle} description={text.seoDescription} noindex />
       <PageHead title={text.title} form={panel()}><p><Rich>{isOpen ? text.introSignedIn : text.intro}</Rich></p></PageHead>
       {isOpen && <div className="wrap"><Suspense fallback={<p role="status">Loading your papers</p>}><Papers key={session.email} account={session.account} /></Suspense></div>}
       <section className="wrap article article-single">

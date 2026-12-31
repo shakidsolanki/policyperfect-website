@@ -9,6 +9,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { build } from 'vite';
+import { writeImageVariants } from './responsive-images.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const at = (...parts) => path.join(root, ...parts);
@@ -44,21 +45,28 @@ const emptyShell = (template) => template
 
 const main = async () => {
   await build({ root, logLevel: 'warn', build: { ssr: at('src/entry-server.jsx'), outDir: SERVER, emptyOutDir: true, copyPublicDir: false } });
-  const { ACCOUNT, fetchSaved, headTags, listPages, oldPaths, putSavedContent, renderPage, site } = await import(pathToFileURL(path.join(SERVER, 'entry-server.js')));
+  const { accountPath: ACCOUNT, fetchSaved, headTags, listPages, oldPaths, putSavedContent, renderPage, site } = await import(pathToFileURL(path.join(SERVER, 'entry-server.js')));
 
   const content = await fetchSaved();
   if (content === null) throw new Error('The texts from the admin panel could not be read. No pages were written.');
   putSavedContent(content);
   const template = await readFile(path.join(DIST, 'index.html'), 'utf8');
-  const shell = emptyShell(template);
+  const font = (await readdir(path.join(DIST, 'assets')))
+    .find(name => /^libre-franklin-latin-wght-normal-[\w-]+\.woff2$/.test(name));
+  const shell = font
+    ? emptyShell(template).replace('<head>', `<head>\n    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${font}">`)
+    : emptyShell(template);
 
   const pageHtml = (address) => {
     const { html, head } = renderPage(address);
     if (head.robots === 'noindex' && address !== ACCOUNT) throw new Error(`${address} is an unknown page`);
+    if (pages.includes(address) && (head.url !== site.url + address || !head.title.trim() || !head.description.trim())) {
+      throw new Error(`Missing or non-canonical sitemap metadata on ${address}`);
+    }
     const tags = [
       `<title>${escapeHtml(head.title)}</title>`,
       ...headTags(head).map(tagHtml),
-      `<script type="application/ld+json" id="page-data">${escapeJson(JSON.stringify(head.graph))}</script>`,
+      ...(head.graph ? [`<script type="application/ld+json" id="page-data">${escapeJson(JSON.stringify(head.graph))}</script>`] : []),
       `<script type="application/json" id="built-content" data-path="${address}">${escapeJson(content)}</script>`,
     ];
     // React adds hints for pictures that belong in the head. The pictures themselves are found just as early.
@@ -67,6 +75,7 @@ const main = async () => {
   };
 
   const { main: pages, others } = listPages();
+  if (new Set([...pages, ...others]).size !== pages.length + others.length) throw new Error('Duplicate prerender route');
   for (const address of [...pages, ...others]) {
     const folder = path.join(DIST, address);
     await mkdir(folder, { recursive: true });
@@ -74,9 +83,10 @@ const main = async () => {
   }
   await writeFile(path.join(DIST, 'fallback.html'), shell.replace('</head>', '  <title>Policy Perfect Insurance</title>\n    <meta name="robots" content="noindex" />\n  </head>'));
 
+  await writeImageVariants(DIST);
   await removeOldPictures();
-  const today = new Date().toISOString().slice(0, 10);
-  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc><lastmod>${today}</lastmod></url>`);
+  // Omit lastmod until page-level modification dates are available.
+  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc></url>`);
   await writeFile(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 
   // Amplify serves /car-insurance from car-insurance/index.html by itself. It accepts at most 100 routes.

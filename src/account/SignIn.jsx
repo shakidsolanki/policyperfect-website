@@ -1,4 +1,7 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
+import { ACCOUNT_API } from '../lib/accountLinks';
+import { accountRequest } from './apiRequest';
 import { Consent } from '../components/LeadParts';
 import { Rich } from '../components/Rich';
 import { pages } from '../data/pages';
@@ -15,7 +18,8 @@ const messageFor = (code) => ({
   'wrong-code': text.codeError, 'old-code': text.codeOld, 'too-many-tries': text.codeOld,
   'too-soon': text.tooSoon, 'too-many': text.tooMany, 'office-email': text.officeEmail,
   network: 'Could not connect to the sign-in service. Check your connection and try again.',
-  'service-unavailable': 'The sign-in service returned an invalid response. Please try again later.',
+  'service-unavailable': 'We could not confirm your request. Please try again in a minute.',
+  'session-failed': 'Your code was accepted but sign-in did not finish. Check your connection and request a new code.',
 })[code] ?? text.sendError;
 const FIELD_OF = { email: 'email', name: 'name', mobile: 'mobile', 'wrong-code': 'code', 'old-code': 'code', 'too-many-tries': 'code' };
 
@@ -36,16 +40,20 @@ const Field = ({ name, label, note, problem, ...rest }) => {
 const useAction = () => {
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState({});
+  const pending = useRef(false);
   const run = async (action) => {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setProblems({});
     try {
       await action();
     } catch (error) {
-      console.error('Sign-in failed:', error.code ?? error);
-      setProblems({ [FIELD_OF[error.code] ?? 'form']: messageFor(error.code) });
+      setProblems({ [FIELD_OF[error.code] ?? 'form']: messageFor(error.code), reason: error.code });
+    } finally {
+      pending.current = false;
+      setBusy(false);
     }
-    setBusy(false);
   };
   return { busy, problems, setProblems, run };
 };
@@ -84,50 +92,70 @@ export const Details = ({ onSaved }) => {
       <p className="form-note">{text.detailsNote}</p>
       <PersonFields values={values} change={change} problems={problems} />
       <FormProblem>{problems.form}</FormProblem>
-      <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.detailsButton}</button>
+      <button className="button" type="submit" disabled={busy} aria-live="polite">{busy ? 'Saving your details…' : text.detailsButton}</button>
     </form>
   );
 };
 
 /** Makes an account or signs in: first the email, then the code sent to it. */
 const SignIn = () => {
-  const [isNew, setIsNew] = useState(true);
+  // Open a connection while the customer types. This sends no email or request body.
+  preconnect(new URL(ACCOUNT_API).origin, { crossOrigin: 'anonymous' });
+  const [isNew, setIsNew] = useState(false);
   const [step, setStep] = useState('start');
+  const [wait, setWait] = useState(0);
+  const [retryAt, setRetryAt] = useState(0);
   const [values, setValues] = useState({ name: '', mobile: '', email: '', code: '' });
   const { busy, problems, setProblems, run } = useAction();
-  const change = (event) => setValues({ ...values, [event.target.name]: event.target.value });
+  const change = (event) => {
+    setProblems({});
+    setValues({ ...values, [event.target.name]: event.target.value });
+  };
   const email = values.email.trim();
+  const canRecover = ['too-soon', 'too-many', 'network', 'service-unavailable'].includes(problems.reason);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000))), 1000);
+    return () => clearTimeout(timer);
+  }, [retryAt, wait]);
 
   const send = () => {
+    if (busy) return;
     const found = { ...(isNew && personProblems(values)), ...(!EMAIL.test(email) && { email: text.emailError }) };
     if (Object.keys(found).length) return setProblems(found);
     return run(async () => {
-      const { sendCode } = await import('./accountStore');
-      await sendCode(email);
+      // Sending needs only the email API. Firebase can keep loading independently.
+      await accountRequest(ACCOUNT_API, 'send', { email });
       setValues({ ...values, code: '' });
+      setRetryAt(Date.now() + 45000);
+      setWait(45);
       setStep('code');
     });
   };
   const check = () => {
     if (values.code.length !== 6) return setProblems({ code: text.codeError });
     return run(async () => {
+      // Warm only the display code. No policy query runs before access is confirmed.
+      import('./Papers').catch(() => {});
       const { checkCode } = await import('./accountStore');
       await checkCode(email, values.code, isNew ? { name: values.name, mobile: values.mobile } : undefined);
     });
   };
   const show = (next) => { next(); setProblems({}); };
 
-  if (step === 'code') {
+  if (step !== 'start') {
     return (
       <form className="form" noValidate onSubmit={submit(check)}>
         <h2>{isNew ? text.create : text.signIn}</h2>
-        <p className="form-note" role="status">{fill(text.codeSent, { yourEmail: email })}</p>
+        <p className="form-note" role="status">{step === 'recover'
+          ? `Enter the most recent code you received at ${email}.`
+          : fill(text.codeSent, { yourEmail: email })}</p>
         <Field key="code" name="code" label={text.code} className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={values.code} onChange={(event) => setValues({ ...values, code: event.target.value.replace(/\D/g, '') })} problem={problems.code} />
         <FormProblem>{problems.form}</FormProblem>
-        <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.checkCode}</button>
+        <button className="button" type="submit" disabled={busy} aria-live="polite">{busy ? 'Checking your code…' : text.checkCode}</button>
         <p className="form-links">
           <button type="button" onClick={() => show(() => setStep('start'))} disabled={busy}>{text.changeEmail}</button>
-          <button type="button" onClick={send} disabled={busy}>{text.sendAgain}</button>
+          <button type="button" onClick={send} disabled={busy || wait > 0}>{text.sendAgain}{wait > 0 && ` (${wait}s)`}</button>
         </p>
       </form>
     );
@@ -139,7 +167,13 @@ const SignIn = () => {
       {isNew && <PersonFields values={values} change={change} problems={problems} />}
       <Field name="email" label={text.email} type="email" inputMode="email" autoComplete="email" maxLength={120} value={values.email} onChange={change} problem={problems.email} />
       <FormProblem>{problems.form}</FormProblem>
-      <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.sendCode}</button>
+      {canRecover && <p className="form-links">
+        <button type="button" disabled={busy} onClick={() => show(() => {
+          setValues({ ...values, code: '' });
+          setStep('recover');
+        })}>I already have a code</button>
+      </p>}
+      <button className="button" type="submit" disabled={busy} aria-live="polite">{busy ? 'Sending your code…' : text.sendCode}</button>
       <p className="form-links"><button type="button" onClick={() => show(() => setIsNew(!isNew))} disabled={busy}>{isNew ? text.haveAccount : text.needAccount}</button></p>
       <Consent />
     </form>

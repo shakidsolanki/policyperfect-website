@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { auth } from './firebase.js';
 import { cleanDetails, cleanEmail, saveAccount, userFor } from './accounts.js';
 import { checkCode, sendCode } from './codes.js';
@@ -17,8 +18,15 @@ const actions = {
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new Problem('wrong-code');
     await checkCode(email, code);
     const uid = await userFor(email);
-    if (person) await saveAccount(uid, email, person);
-    return { token: await auth.createCustomToken(uid) };
+    // Verification and the office-account check must finish first. Never send a token
+    // to the browser if the account write failed, or leave a write running after return.
+    const [signed, saved] = await Promise.allSettled([
+      auth.createCustomToken(uid),
+      person ? saveAccount(uid, email, person) : undefined,
+    ]);
+    if (saved.status === 'rejected') throw saved.reason;
+    if (signed.status === 'rejected') throw signed.reason;
+    return { token: signed.value };
   },
 
   /** For someone who signed in first and gives name and mobile number afterwards. */

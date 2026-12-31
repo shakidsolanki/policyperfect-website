@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import ContactBar from './components/ContactBar';
 import Home from './pages/Home';
 import Product from './pages/Product';
+import Ahmedabad from './pages/Ahmedabad';
 import Account from './pages/Account';
 import Quote from './pages/Quote';
 import Renewal from './pages/Renewal';
@@ -54,6 +55,7 @@ const App = () => {
         <Route path="/claim-assistance" element={<Claims />} />
         <Route path={ACCOUNT} element={<Account />} />
         <Route path="/about-us" element={<About />} />
+        <Route path="/motor-insurance-ahmedabad" element={<Ahmedabad />} />
         <Route path="/contact-us" element={<Contact />} />
         {Object.entries(oldPaths).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />

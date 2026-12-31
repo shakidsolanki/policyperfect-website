@@ -13,7 +13,7 @@ const Row = ({ insurers, reverse }) => (
           {insurers.map(({ name, logo, url, tint }) => (
             <li key={name}>
               <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={copy ? -1 : undefined}>
-                <span className="insurer-logo" style={tint ? { background: tint } : undefined}><Picture src={logo} loading="lazy" /></span>
+                <span className="insurer-logo" style={tint ? { background: tint } : undefined}><Picture src={logo} width="146" height="58" loading="lazy" decoding="async" fetchPriority="low" /></span>
                 <span className="insurer-name">{name}</span>
               </a>
             </li>

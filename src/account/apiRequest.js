@@ -16,24 +16,36 @@ export const readAccountResponse = async (response) => {
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
     throw accountError('service-unavailable');
   }
-  if (!response.ok) {
-    throw accountError(typeof answer.problem === 'string' ? answer.problem : 'service-unavailable');
+  if (!response.ok || Object.hasOwn(answer, 'problem')) {
+    const known = ['email', 'mobile', 'name', 'old-code', 'wrong-code', 'too-many-tries',
+      'too-soon', 'too-many', 'office-email', 'signed-out'];
+    throw accountError(known.includes(answer.problem) ? answer.problem : 'service-unavailable');
   }
   return answer;
 };
 
-/** The fetcher argument allows network-free tests and does not change production behavior. */
+/** Keep the deadline while reading the body, including on devices without AbortSignal.timeout. */
 export const accountRequest = async (url, action, values, fetcher = fetch) => {
-  let response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
   try {
-    response = await fetcher(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...values }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    throw accountError('network');
+    let response;
+    try {
+      response = await fetcher(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...values }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw accountError('network');
+    }
+    const answer = await readAccountResponse(response);
+    if (action === 'verify' && (typeof answer.token !== 'string' || !answer.token.trim())) {
+      throw accountError('service-unavailable');
+    }
+    return answer;
+  } finally {
+    clearTimeout(timer);
   }
-  return readAccountResponse(response);
 };

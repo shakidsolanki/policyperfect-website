@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import LeadForm from '../components/LeadForm';
 import PageHead from '../components/PageHead';
 import { Rich } from '../components/Rich';
@@ -25,6 +26,7 @@ const Contact = () => (
             </dd>
           </div>
         </dl>
+        <p><Link to="/motor-insurance-ahmedabad">Motor insurance help by phone for Ahmedabad</Link></p>
         <section className="map">
           <h2>{text.mapTitle}</h2>
           <iframe src={site.mapEmbed} title={`${site.name}, ${site.addressLines.join(', ')}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />

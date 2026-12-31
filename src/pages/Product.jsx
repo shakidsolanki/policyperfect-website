@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Art from '../components/Art';
 import ClaimGuide from '../components/ClaimGuide';
 import PageHead from '../components/PageHead';
@@ -23,7 +24,7 @@ const Product = ({ product }) => {
     <>
       <SEO
         title={fill(text.seoTitle, { insurance: product.name })}
-        description={fill(text.seoDescription, { insurance: product.name })}
+        description={fill(text.seoDescription, { insurance: product.name, line: product.line.replace(/[.!?]+$/, '') })}
         heading={product.name}
         product={{ name: product.name, description: product.intro }}
         faq={guide.faq}
@@ -50,7 +51,10 @@ const Product = ({ product }) => {
             <h2>{guide.kindsTitle || text.kinds}</h2>
             <dl className={guide.kindIcons ? 'kinds kinds-pictures' : 'kinds'}>
               {guide.kinds.map(([name, about], index) => (
-                <div key={name}>{guide.kindIcons?.[index] && <Art name={guide.kindIcons[index]} />}<dt>{name}</dt><dd>{about}</dd></div>
+                <div key={name}>
+                  <dt>{guide.kindIcons?.[index] && <Art name={guide.kindIcons[index]} />}<span>{name}</span></dt>
+                  <dd>{about}</dd>
+                </div>
               ))}
             </dl>
             {guide.addons.length > 0 && (
@@ -95,6 +99,9 @@ const Product = ({ product }) => {
           <section id="office">
             <h2>{fill(text.local, { insurance: product.name })}</h2>
             <p><Rich>{text.localText}</Rich></p>
+            {product.group === 'vehicle' && (
+              <p><Link to="/motor-insurance-ahmedabad">Renewals and garage questions for drivers in Ahmedabad</Link></p>
+            )}
           </section>
         </div>
         <aside className="related">

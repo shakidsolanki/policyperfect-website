@@ -6,13 +6,14 @@ import Picture from './Picture';
 import { pages } from '../data/pages';
 import { groups, shownProducts } from '../data/products';
 import { ACCOUNT } from '../lib/accountLinks';
-import { site, telLink, whatsappLink } from '../data/site';
+import { displayLogo, site, telLink, whatsappLink } from '../data/site';
 
 const text = pages.frame;
 
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
+  const [showIcons, setShowIcons] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef(null);
   const closeTimer = useRef(null);
@@ -45,6 +46,7 @@ const Header = () => {
   // The short delay lets the pointer cross the gap between the button and the list.
   const hoverProducts = (open) => (event) => {
     if (event.pointerType !== 'mouse' || window.innerWidth <= 1120) return;
+    if (open) setShowIcons(true);
     clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => setProductsOpen(open), open ? 60 : 220);
   };
@@ -60,12 +62,12 @@ const Header = () => {
       <header className={scrolled ? 'header header-scrolled' : 'header'} ref={headerRef}>
         <div className="wrap header-bar">
           <Link to="/" className="logo" onClick={closeAll}>
-            <Picture src={site.logo} alt={`${site.name}, home`} width="190" height="42" />
+            <Picture src={displayLogo()} alt={`${site.name}, home`} width="190" height="42" />
           </Link>
 
           <nav id="site-nav" className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main">
             <div className="nav-products" onPointerEnter={hoverProducts(true)} onPointerLeave={hoverProducts(false)}>
-              <button type="button" className="nav-link" aria-expanded={productsOpen} aria-controls="product-list" onClick={(event) => setProductsOpen(event.detail && window.innerWidth > 1120 ? true : !productsOpen)}>
+              <button type="button" className="nav-link" aria-expanded={productsOpen} aria-controls="product-list" onFocus={() => setShowIcons(true)} onPointerDown={() => setShowIcons(true)} onClick={(event) => setProductsOpen(event.detail && window.innerWidth > 1120 ? true : !productsOpen)}>
                 {text.insurance} <ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id="product-list" className={productsOpen ? 'product-list product-list-open' : 'product-list'}>
@@ -75,7 +77,7 @@ const Header = () => {
                       <p>{label}</p>
                       <div>
                         {shownProducts().filter(({ group }) => group === id).map(({ slug, icon, photo, name }) => (
-                          <Link key={slug} to={`/${slug}`} onClick={closeAll}><Art name={icon} photo={photo} />{name}</Link>
+                          <Link key={slug} to={`/${slug}`} onClick={closeAll}>{(showIcons || productsOpen) && <Art name={icon} photo={photo} sizes="44px" />}{name}</Link>
                         ))}
                       </div>
                     </div>

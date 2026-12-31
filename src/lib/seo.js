@@ -1,4 +1,4 @@
-import { site } from '../data/site';
+import { displayLogo, site } from '../data/site';
 
 const SHORT_NAME = 'Policy Perfect';
 const SHARE_PICTURE = '/share.jpg';
@@ -21,7 +21,7 @@ const office = () => ({
   '@id': OFFICE,
   name: site.name,
   url: `${site.url}/`,
-  logo: `${site.url}/logo.png`,
+  logo: `${site.url}${/^\/[a-z0-9_.-]+$/i.test(displayLogo()) ? displayLogo() : '/logo.png'}`,
   image: `${site.url}${SHARE_PICTURE}`,
   telephone: phoneNumber(),
   email: site.email,
@@ -51,7 +51,7 @@ const breadcrumbs = (url, name) => ({
   itemListElement: [['Home', `${site.url}/`], [name, url]].map(([label, item], index) => ({ '@type': 'ListItem', position: index + 1, name: label, item })),
 });
 
-const service = (url, { name, description }) => ({
+const service = (url, { name, description, city }) => ({
   '@type': 'Service',
   '@id': `${url}#service`,
   name,
@@ -59,7 +59,7 @@ const service = (url, { name, description }) => ({
   serviceType: name,
   url,
   provider: { '@id': OFFICE },
-  areaServed: INDIA,
+  areaServed: city ? { '@type': 'City', name: city, containedInPlace: { '@type': 'State', name: 'Gujarat' } } : INDIA,
 });
 
 const questions = (url, faq) => ({
@@ -78,7 +78,14 @@ export const headFor = ({ pathname, title, description, heading = title, canonic
   const graph = [
     office(),
     { '@type': 'WebSite', '@id': WEBSITE, url: `${site.url}/`, name: site.name, alternateName: SHORT_NAME, inLanguage: 'en-IN', publisher: { '@id': OFFICE } },
-    !isHome && breadcrumbs(url, heading),
+    canonical === pathname && {
+      '@type': pathname === '/contact-us' ? 'ContactPage' : pathname === '/about-us' ? 'AboutPage' : 'WebPage',
+      '@id': `${url}#page`, url, name: title, description, inLanguage: 'en-IN',
+      isPartOf: { '@id': WEBSITE },
+      ...(!isHome && { breadcrumb: { '@id': `${url}#path` } }),
+      ...(product && { mainEntity: { '@id': `${url}#service` } }),
+    },
+    !isHome && canonical === pathname && breadcrumbs(url, heading),
     product && service(url, product),
     faq?.length > 0 && questions(url, faq),
   ].filter(Boolean);

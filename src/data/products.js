@@ -1,3 +1,5 @@
+import { pages } from './pages.js';
+
 export const groups = [
   { id: 'vehicle', label: 'Vehicles' },
   { id: 'health', label: 'Health and travel' },
@@ -359,7 +361,9 @@ export const oldPaths = {
   '/product/marine': '/marine-insurance', '/product/cyber': '/cyber-insurance', '/product/life': '/life-insurance',
   '/product/business': '/business-insurance', '/product/workmen': '/workmen-compensation', '/product/pet': '/pet-insurance',
   '/renew': '/policy-renewal', '/claims': '/claim-assistance', '/cashless': '/claim-assistance',
-  '/support': '/contact-us', '/login': '/contact-us', '/dashboard': '/contact-us',
+  '/support': '/contact-us', '/dashboard': '/contact-us',
+  // The admin switch is applied after import, both in React and during prerender.
+  get '/login'() { return pages.account.on ? '/my-policies' : '/contact-us'; },
   '/info/about': '/about-us', '/info/contact': '/contact-us', '/info/careers': '/contact-us', '/info/partners': '/about-us',
   '/info/terms': '/terms-and-conditions', '/info/privacy': '/privacy-policy', '/info/disclaimer': '/disclaimer',
   '/info/refund': '/refund-cancellation-policy', '/info/grievance': '/grievance-redressal', '/info/cookie': '/cookie-policy',

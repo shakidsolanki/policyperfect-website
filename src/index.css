@@ -336,6 +336,7 @@ main { animation: page-in 350ms var(--ease); }
 .kinds dt, .tips dt, .contact-list dt { font-weight: 600; }
 .kinds dd, .tips dd { color: var(--ink-2); }
 .kinds-pictures > div { display: grid; grid-template-columns: 96px 1fr; column-gap: 16px; align-content: start; }
+.kinds-pictures dt { display: contents; }
 .kinds-pictures .art { grid-row: span 2; width: 96px; }
 .tips > div { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding-block: 14px; border-top: 1px solid var(--line); }
 .tips-large > div { padding-block: 20px; }

@@ -3,7 +3,7 @@ import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence
 import { Bytes, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { app, firestore } from '../lib/firebase';
 import { ACCOUNT_API } from '../lib/accountLinks';
-import { accountRequest } from './apiRequest';
+import { accountError, accountRequest } from './apiRequest';
 import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode } from '../lib/policies';
 
 const PLACES = 60;
@@ -14,12 +14,15 @@ if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1') connectAut
 
 const ask = (action, values) => accountRequest(ACCOUNT_API, action, values);
 
-export const sendCode = (email) => ask('send', { email });
-
 /** `details` are the name and mobile number of a new account. */
 export const checkCode = async (email, code, details) => {
   const { token } = await ask('verify', { email, code, details });
-  await signInWithCustomToken(auth, token);
+  // Verification already consumed the one-time code. Replaying it cannot restore this session.
+  try {
+    await signInWithCustomToken(auth, token);
+  } catch {
+    throw accountError('session-failed');
+  }
 };
 
 const accountOf = (user) => doc(firestore, 'accounts', user.uid);

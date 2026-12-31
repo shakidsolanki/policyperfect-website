@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { db } from './firebase.js';
 import { sendMail } from './mail.js';
@@ -18,29 +19,26 @@ const ALL_PER_DAY = 500;
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const codeRef = (email) => db.collection('codes').doc(sha256(email));
 
-/** Counts one use of `name`. Must run after all other reads of the transaction. */
-const counter = async (transaction, name, max, until) => {
-  const ref = db.collection('limits').doc(name);
-  const count = (await transaction.get(ref)).data()?.count ?? 0;
-  if (count >= max) throw new Problem('too-many');
-  return () => transaction.set(ref, { count: count + 1, until });
-};
-
 export const sendCode = async (email, ip) => {
   const now = Date.now();
   const code = String(randomInt(1000000)).padStart(6, '0');
   const salt = randomBytes(16).toString('hex');
 
+  const codeDoc = codeRef(email);
+  const byIp = db.collection('limits').doc(`ip-${sha256(ip).slice(0, 32)}-${Math.floor(now / HOUR)}`);
+  const byDay = db.collection('limits').doc(`all-${Math.floor(now / DAY)}`);
   await db.runTransaction(async (transaction) => {
-    const sends = ((await transaction.get(codeRef(email))).data()?.sends ?? []).filter((time) => time > now - DAY);
+    // One batch read within the transaction. Every retry checks all three limits again.
+    const [previous, ipLimit, dailyLimit] = await transaction.getAll(codeDoc, byIp, byDay);
+    const sends = (previous.data()?.sends ?? []).filter((time) => time > now - DAY);
     if (sends.length >= PER_DAY || sends.filter((time) => time > now - HOUR).length >= PER_HOUR) throw new Problem('too-many');
     if (sends.at(-1) > now - WAIT_BETWEEN) throw new Problem('too-soon');
-    const counted = [
-      await counter(transaction, `ip-${sha256(ip).slice(0, 32)}-${Math.floor(now / HOUR)}`, PER_ADDRESS_AN_HOUR, now + HOUR),
-      await counter(transaction, `all-${Math.floor(now / DAY)}`, ALL_PER_DAY, now + DAY),
-    ];
-    counted.forEach((save) => save());
-    transaction.set(codeRef(email), { hash: sha256(salt + code), salt, expires: now + CODE_LIVES, tries: 0, sends: [...sends, now], until: now + DAY });
+    const ipCount = ipLimit.data()?.count ?? 0;
+    const dayCount = dailyLimit.data()?.count ?? 0;
+    if (ipCount >= PER_ADDRESS_AN_HOUR || dayCount >= ALL_PER_DAY) throw new Problem('too-many');
+    transaction.set(byIp, { count: ipCount + 1, until: now + HOUR });
+    transaction.set(byDay, { count: dayCount + 1, until: now + DAY });
+    transaction.set(codeDoc, { hash: sha256(salt + code), salt, expires: now + CODE_LIVES, tries: 0, sends: [...sends, now], until: now + DAY });
   });
 
   await sendMail({

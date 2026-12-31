@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Picture from './Picture';
 import { Rich } from './Rich';
 import { pages } from '../data/pages';
-import { site, telLink } from '../data/site';
+import { displayLogo, site, telLink } from '../data/site';
 import { shownProducts } from '../data/products';
 import { legalPages } from '../data/legal';
 import { openLinks } from '../lib/accountLinks';
@@ -14,7 +14,7 @@ const Footer = () => (
   <footer className="footer">
     <div className="wrap footer-grid">
       <div>
-        <Picture src={site.logo} alt={site.name} width="190" height="42" loading="lazy" />
+        <Picture src={displayLogo()} alt={site.name} width="190" height="42" loading="lazy" />
         <address>
           {site.addressLines.map((line) => <span key={line}>{line}</span>)}
         </address>

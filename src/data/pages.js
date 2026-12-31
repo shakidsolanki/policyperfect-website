@@ -1,7 +1,7 @@
 /**
  * Every sentence on the pages that is not part of a guide, a form or a legal page.
  * The admin panel edits these. {phone}, {email}, {hours}, {sunday}, {since}, {address} and {name}
- * are replaced with the office details, {insurance} on the insurance pages with its name,
+ * are replaced with the office details, {insurance} with the product name, {line} with its short summary,
  * and [text](/address) makes a link.
  */
 export const pages = {
@@ -72,7 +72,7 @@ export const pages = {
     caption: 'The kind of notes we make when we go through a policy with you. Amounts are only an example.',
   },
   about: {
-    seoTitle: 'About us and the people who run it',
+    seoTitle: 'About Policy Perfect Insurance | Mehsana, Gujarat',
     seoDescription: 'Policy Perfect helps customers across India choose, renew and claim on insurance. Meet the founders and see how we work.',
     title: 'People you can call when it matters',
     intro: 'Policy Perfect started on {since}. From our office in Gujarat we help people across India choose, renew and use their insurance.',
@@ -98,7 +98,7 @@ export const pages = {
     officeButton: 'Contact us',
   },
   contact: {
-    seoTitle: 'Contact us by phone, WhatsApp or at our office',
+    seoTitle: 'Contact Policy Perfect Insurance in Mehsana, Gujarat',
     seoDescription: 'Call {phone} or send a WhatsApp message from anywhere in India. Our office is near Modhera Circle in Mahesana (Mehsana), Gujarat.',
     title: 'Call, write or come by',
     intro: '{hours}. {sunday}.',
@@ -115,7 +115,7 @@ export const pages = {
     formMessage: 'Your message',
   },
   renewal: {
-    seoTitle: 'Insurance policy renewal, even after expiry',
+    seoTitle: 'Insurance renewal in India | Car, bike and health policies',
     seoDescription: 'Renew a car, bike, health or other insurance policy, even if it has expired. Send us the details and we will call you.',
     title: 'Renew a policy, even if it has expired',
     intro: 'You do not have to stay with the same insurer. Renewal is the right time to check whether the policy still fits.',
@@ -132,7 +132,7 @@ export const pages = {
     ],
   },
   claims: {
-    seoTitle: 'Insurance claim help: steps, papers, time limits',
+    seoTitle: 'Insurance claim assistance in India | Documents and steps',
     seoDescription: 'Claim steps, papers, time limits and reasons for rejection for vehicle, health, life, property and other insurance.',
     title: 'Help with an insurance claim',
     intro: 'Choose what happened to see the steps. If someone is hurt, call 112 before anything else.',
@@ -181,7 +181,7 @@ export const pages = {
     nothing: 'Nothing matches that word. [Ask us](/contact-us) and we will find out.',
   },
   quote: {
-    seoTitle: 'Get an insurance quote anywhere in India',
+    seoTitle: 'Compare insurance quotes in India by phone',
     seoDescription: 'Choose the insurance you need and leave your number. We call you back with quotes, anywhere in India.',
     title: 'What do you want to insure?',
     intro: 'Each insurance has its own short form. If you are not sure, call {phone}.',
@@ -192,7 +192,7 @@ export const pages = {
   },
   product: {
     seoTitle: '{insurance} in India',
-    seoDescription: '{insurance} in India: what it covers, what it leaves out, claim steps and papers. Leave your number and we call you with quotes.',
+    seoDescription: '{insurance} in India. {line}. Check cover, exclusions and claim documents or request a quote.',
     menu: { cover: 'Cover', types: 'Types', price: 'Premium', claim: 'Claim', rejection: 'Rejection', rules: 'Rules', questions: 'Questions' },
     covers: 'What is covered',
     excludes: 'What is usually not covered',

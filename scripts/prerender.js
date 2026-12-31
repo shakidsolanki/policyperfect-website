@@ -75,8 +75,8 @@ const main = async () => {
   await writeFile(path.join(DIST, 'fallback.html'), shell.replace('</head>', '  <title>Policy Perfect Insurance</title>\n    <meta name="robots" content="noindex" />\n  </head>'));
 
   await removeOldPictures();
-  const today = new Date().toISOString().slice(0, 10);
-  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc><lastmod>${today}</lastmod></url>`);
+  // Omit lastmod until page-level modification dates are available.
+  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc></url>`);
   await writeFile(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 
   // Amplify serves /car-insurance from car-insurance/index.html by itself. It accepts at most 100 routes.

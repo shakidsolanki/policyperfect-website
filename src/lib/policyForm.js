@@ -51,3 +51,37 @@ export const withChange = (values, name, value) => {
   if (['starts', 'period'].includes(name) && next.period && isDay(next.starts)) return { ...next, expires: endAfter(next.starts, next.period) };
   return name === 'starts' ? { ...next, period: next.period || periodOf(next) } : next;
 };
+
+/* ---- Details read from the PDF of a policy ---- */
+
+const FOUND_WORDS = { holder: 'name', mobile: 'mobile number', email: 'email', product: 'insurance', insurer: 'company', number: 'policy number', about: 'vehicle number', starts: 'start date', expires: 'end date', premium: 'premium' };
+
+/**
+ * Puts what was found in the PDF into the form. `filled` names the boxes an earlier PDF filled, which are emptied first.
+ * Boxes in `byHand` were written by a person and stay as they are.
+ */
+export const withDetails = (values, { details = {}, products, filled, byHand }) => {
+  const product = products.find(({ slug }) => slug === details.product)?.name ?? '';
+  const found = Object.entries({ ...details, product }).filter(([name, value]) => value && name in FOUND_WORDS && name in values && !byHand.has(name));
+  const emptied = { ...values, ...Object.fromEntries(filled.filter((name) => !byHand.has(name)).map((name) => [name, ''])) };
+  const next = { ...emptied, ...Object.fromEntries(found) };
+  const names = found.map(([name]) => name);
+  if (names.includes('starts') && names.includes('expires')) next.period = periodOf(next);
+  else if (names.includes('starts') && !byHand.has('expires')) Object.assign(next, withChange({ ...next, period: next.period || '1' }, 'starts', next.starts));
+  else if (names.includes('expires')) next.period = periodOf(next);
+  return { values: next, filled: names };
+};
+
+const NOT_READ = {
+  photo: 'Details can be read only from a PDF, not from a photo. Write them below.',
+  scan: 'This PDF is only a picture of the policy, so nothing could be read. Write the details below.',
+  locked: 'This PDF has a password, so nothing could be read. Write the details below.',
+  unread: 'No details were found in this PDF. Write them below.',
+};
+
+/** What the form says under the chosen file. */
+export const readingText = ({ reading, problem, filled }) => {
+  if (reading) return 'Reading the policy';
+  if (problem) return NOT_READ[problem];
+  return filled.length ? `Filled from the PDF: ${filled.map((name) => FOUND_WORDS[name]).join(', ')}. Check each one against the policy.` : '';
+};

@@ -3,7 +3,8 @@ import { ArrowLeft, Download, MessageCircle, Phone } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { cleanMobile, isValidMobile } from '../../src/lib/mobile.js';
 import { FILE_TYPES, expiryText, formatDay, isDay, isDue, isExpired, readFile, saveFile, viewersOf, withoutCountryCode } from '../../src/lib/policies.js';
-import { PERIODS, aboutLabel, byCategory, categoryOf, periodOf, tidyAbout, withChange } from '../../src/lib/policyForm.js';
+import { PERIODS, aboutLabel, byCategory, categoryOf, periodOf, readingText, tidyAbout, withChange, withDetails } from '../../src/lib/policyForm.js';
+import { readPolicy } from '../../src/lib/readPolicy.js';
 import Input from './Input';
 import { insurerNames, productsNow } from './lib/site';
 import { store } from './lib/store';
@@ -49,6 +50,10 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   const [values, setValues] = useState(() => startValues(policy));
   const [file, setFile] = useState(null);
   const [problems, setProblems] = useState({});
+  const [reading, setReading] = useState({ filled: [] });
+  // What a saved policy already says is never replaced by what is read from a file.
+  const byHand = useRef(new Set(policy ? FIELDS.filter((name) => policy[name]) : []));
+  const latest = useRef(null);
   const [state, setState] = useState('');
 
   const categories = byCategory(productsNow(saved));
@@ -56,21 +61,40 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   const unknown = values.product && !categories.some(([, names]) => names.includes(values.product));
 
   const change = (name, value) => {
-    const next = withChange(values, name, value);
-    setValues(name === 'mobile' && !policy ? withKnownCustomer(next, policies, accounts) : next);
+    setValues((now) => {
+      const next = withChange(now, name, value);
+      return name === 'mobile' && !policy ? withKnownCustomer(next, policies, accounts) : next;
+    });
+    setReading((now) => ({ ...now, filled: now.filled.filter((item) => item !== name) }));
     setProblems((now) => ({ ...now, [name]: undefined, ...(['starts', 'period'].includes(name) && { expires: undefined }) }));
     setState('');
   };
   const input = (name, label, more = {}) => (
-    <Input label={label} problem={problems[name]} name={name} value={values[name]} onChange={(value) => change(name, value)} {...more} />
+    <Input label={label} problem={problems[name]} name={name} value={values[name]} onChange={(value) => change(name, value)} data-filled={reading.filled.includes(name) || undefined} {...more} />
   );
+
+  /** Fills the boxes from a PDF. Only the file that was chosen last counts. */
+  const fillFrom = async (chosen) => {
+    const turn = {};
+    latest.current = turn;
+    setReading((now) => ({ reading: Boolean(chosen), filled: now.filled }));
+    const { details, problem } = chosen ? await readPolicy(chosen) : {};
+    if (latest.current !== turn) return;
+    const fill = (now) => withDetails(now, { details, products: productsNow(saved), filled: reading.filled, byHand: byHand.current });
+    const { filled } = fill(values);
+    setValues((now) => (policy ? fill(now).values : withKnownCustomer(fill(now).values, policies, accounts)));
+    setReading({ problem, filled });
+    setProblems((now) => ({ ...now, ...Object.fromEntries(filled.map((item) => [item, undefined])) }));
+  };
 
   const choose = async (event) => {
     const [chosen] = event.target.files;
     const read = chosen ? await readFile(chosen) : null;
-    setFile(read?.problem ? null : read);
+    const usable = read?.problem ? null : read;
+    setFile(usable);
     setProblems((now) => ({ ...now, file: read?.problem }));
     setState('');
+    await fillFrom(usable);
   };
 
   const save = async (status) => {
@@ -107,13 +131,20 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
     }
   };
 
+  const filePart = (
+    <>
+      <label className="field"><span>{policy?.file ? 'Replace the file' : 'Policy file, PDF or photo up to 4 MB'}</span><input type="file" name="file" accept={FILE_TYPES.join(',')} onChange={choose} aria-invalid={Boolean(problems.file)} />{problems.file && <p className="problem">{problems.file}</p>}</label>
+      <p className="muted record-tip" role="status">{readingText(reading) || (!policy && 'Start here. The PDF from the insurer fills the boxes below by itself.')}</p>
+    </>
+  );
+
   const status = policy?.status ?? 'active';
   const reminder = policy && `Hello ${policy.holder}, your ${policy.product.toLowerCase()}${policy.about ? ` for ${policy.about}` : ''} ${isExpired(policy) ? 'expired' : 'expires'} on ${formatDay(policy.expires)}. Shall we send you the renewal quotes? Policy Perfect Insurance`;
   const greeting = policy && `Hello ${policy.holder}, this is Policy Perfect Insurance about your ${policy.product.toLowerCase()}.`;
   const message = { saving: 'Saving', saved: 'Saved', failed: 'Not saved. Check your internet and try again.', 'no-file': 'The file could not be opened. Try again.' }[state];
 
   return (
-    <form className="record" ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); save(status === 'waiting' ? 'active' : status); }}>
+    <form className="record" ref={formRef} noValidate onChange={(event) => byHand.current.add(event.target.name)} onSubmit={(event) => { event.preventDefault(); save(status === 'waiting' ? 'active' : status); }}>
       <button type="button" className="link back" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       <h2>{policy ? policy.holder : 'Add a policy'}</h2>
       {policy && <p className="muted">{expiryText(policy)}{policy.requestedBy && `. Sent by ${withoutCountryCode(policy.requestedBy)}`}</p>}
@@ -125,6 +156,7 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
         </div>
       )}
 
+      {!policy && filePart}
       <h3>Customer</h3>
       <div className="record-grid">
         {input('mobile', 'Mobile number', { type: 'tel', maxLength: 16 })}
@@ -147,8 +179,8 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
         {input('expires', 'Expires on', { type: 'date' })}
       </div>
       <p className="muted record-tip">The end date fills itself from the start date and period. You can still change it.</p>
-      <h3>File and note</h3>
-      <label className="field"><span>{policy?.file ? 'Replace the file' : 'Policy file, PDF or photo up to 4 MB'}</span><input type="file" name="file" accept={FILE_TYPES.join(',')} onChange={choose} aria-invalid={Boolean(problems.file)} />{problems.file && <p className="problem">{problems.file}</p>}</label>
+      <h3>{policy ? 'File and note' : 'Note'}</h3>
+      {policy && filePart}
       {input('note', 'Note for the customer', { long: true, maxLength: 500, optional: true })}
       {status !== 'active' && input('reason', 'Reason, if you do not accept it', { long: true, maxLength: 300 })}
 

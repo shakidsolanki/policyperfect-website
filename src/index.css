@@ -405,6 +405,7 @@ main { animation: page-in 350ms var(--ease); }
 /* Parts far below the first screen are laid out only when they come near. */
 .hero ~ .section:nth-of-type(n+3), .footer { content-visibility: auto; contain-intrinsic-size: auto 650px; }
 .field-dates { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+.field [data-filled] { background-color: #fff8e6; }
 .field-tip { margin: -8px 0 20px; font-size: 15px; color: var(--ink-3); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .paper-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0; list-style: none; }

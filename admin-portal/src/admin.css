@@ -147,6 +147,7 @@ textarea { display: block; resize: vertical; }
 .record h3 { margin-top: 28px; }
 .record h3 + .record-grid, .record h3 + .field { margin-top: 12px; }
 .record .record-dates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field [data-filled] { background-color: #fff8e6; }
 .record-tip { margin-top: 8px; font-size: 14px; }
 .optional { color: var(--ink-3); font-weight: 400; }
 .record-end { margin-top: 24px; }

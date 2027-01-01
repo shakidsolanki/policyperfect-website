@@ -85,13 +85,14 @@ export const Details = ({ onSaved }) => {
       <PersonFields values={values} change={change} problems={problems} />
       <FormProblem>{problems.form}</FormProblem>
       <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.detailsButton}</button>
+      <Consent />
     </form>
   );
 };
 
-/** Makes an account or signs in: first the email, then the code sent to it. */
+/** Signs in, or makes an account for someone who has none: first the email, then the code sent to it. */
 const SignIn = () => {
-  const [isNew, setIsNew] = useState(true);
+  const [isNew, setIsNew] = useState(false);
   const [step, setStep] = useState('start');
   const [values, setValues] = useState({ name: '', mobile: '', email: '', code: '' });
   const [sending, setSending] = useState(false);
@@ -156,8 +157,8 @@ const SignIn = () => {
       <Field name="email" label={text.email} type="email" inputMode="email" autoComplete="email" maxLength={120} value={values.email} onChange={change} problem={problems.email} />
       <FormProblem>{problems.form}</FormProblem>
       <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.sendCode}</button>
-      <p className="form-links"><button type="button" onClick={() => show(() => setIsNew(!isNew))} disabled={busy}>{isNew ? text.haveAccount : text.needAccount}</button></p>
-      <Consent />
+      {isNew && <Consent />}
+      <p className="form-switch"><button className="button button-plain" type="button" onClick={() => show(() => setIsNew(!isNew))} disabled={busy}>{isNew ? text.haveAccount : text.needAccount}</button></p>
     </form>
   );
 };

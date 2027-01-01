@@ -294,12 +294,12 @@ export const pages = {
     footerNote: 'Insurance is a subject matter of solicitation. {name} helps you as an insurance agent. Policies are issued, and claims are decided, by the insurer. Read the policy wording before you buy.',
   },
   account: {
-    // Until this is on, no page links to the account.
-    on: false,
+    // When this is off, no page links to the account.
+    on: true,
     seoTitle: 'Download your policy and track a claim',
-    seoDescription: 'Make an account with your email and mobile number to download your insurance policy, see when it must be renewed and follow your claim.',
+    seoDescription: 'Sign in with your email to download your insurance policy, see when it must be renewed and follow your claim.',
     title: 'Your policies, renewals and claims',
-    intro: 'Make an account with your email and mobile number. You can download your policy, see the renewal date and follow a claim.',
+    intro: 'Sign in with your email. You can download your policy, see the renewal date and follow a claim.',
     introSignedIn: 'Download a policy, see what has to be renewed and follow your claims.',
     create: 'Create your account',
     createNote: 'We send a 6-digit code to your email. There is no password to remember.',
@@ -308,7 +308,7 @@ export const pages = {
     opening: 'Opening your account',
     sendingCode: 'Sending a code to {yourEmail}.',
     haveAccount: 'I already have an account',
-    needAccount: 'Create a new account',
+    needAccount: 'I do not have an account',
     email: 'Email address',
     emailError: 'Check this email address.',
     mobileNote: 'The number you gave us for your policy.',

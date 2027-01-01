@@ -86,6 +86,9 @@ export const productsNow = (saved) => products.map(({ slug }) => ({ slug, name: 
 export const insurerNames = (saved) => Object.values(currentValue('insurers', saved)).flat().map(({ name }) => name);
 
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Only what differs from the original gets saved, so that a later change of the other texts still reaches the website. */
+export const changesOf = (id, value) => Object.fromEntries(Object.entries(value).filter(([key, item]) => !same(item, originals[id][key])));
 export { fits };
 
 /** Settings the pages depend on. They are kept as they are and not shown. */

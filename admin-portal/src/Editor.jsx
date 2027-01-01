@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { Link, useBlocker, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { ObjectFields } from './Fields';
 import { findProblems, prepare } from './lib/fields';
-import { SITE, currentValue, describe, originals, same, tabsOf } from './lib/site';
+import { SITE, changesOf, currentValue, describe, originals, same, tabsOf } from './lib/site';
 import { store } from './lib/store';
 
 const LEAVE = 'Your changes are not saved. Leave without saving?';
@@ -55,7 +55,7 @@ const EditorForm = ({ id, saved, contentFailed }) => {
     }
     setState('saving');
     try {
-      await store.saveText(id, same(next, originals[id]) ? null : JSON.stringify(next));
+      await store.saveText(id, same(next, originals[id]) ? null : JSON.stringify(changesOf(id, next)));
       setStored(next);
       setDraft(next);
       setState('saved');

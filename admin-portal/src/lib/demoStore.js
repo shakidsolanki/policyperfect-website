@@ -27,6 +27,9 @@ const watch = (kind, read) => (onData) => {
 };
 const tell = (kind) => watchers[kind].forEach((send) => send());
 
+let searches = [];
+const demoVehicle = { status: 'VALID', owner: 'ASHA PATEL', owner_count: '1', vehicle_manufacturer_name: 'MARUTI SUZUKI INDIA LTD', model: 'SWIFT VXI', class: 'Motor Car', type: 'PETROL', chassis: 'MA3EWDE1S00123456', engine: 'K12N4567890', reg_date: '24/12/2021', rc_status: 'ACTIVE', reg_authority: 'MEHSANA RTO, Gujarat', vehicle_insurance_company_name: 'HDFC ERGO', vehicle_insurance_upto: '14/01/2027', rc_financer: 'NA', mobile_number: null, is_commercial: false, pucc_upto: '23/12/2026', present_address: '12 Lake Road, Mahesana, Gujarat, 384002', non_use_status: 'NO' };
+
 export const demoStore = {
   watchSession: watch('session', () => session),
   signIn: async (email, password) => {
@@ -63,6 +66,17 @@ export const demoStore = {
   watchAccounts: watch('accounts', () => accounts),
   setAccountStatus: async (id, status) => { accounts = accounts.map((item) => (item.id === id ? { ...item, status } : item)); tell('accounts'); },
   deleteAccount: async (id) => { accounts = accounts.filter((item) => item.id !== id); tell('accounts'); },
+  findVehicle: async (number, fresh) => {
+    if (number.endsWith('0000')) throw Object.assign(new Error('Unknown'), { code: 'vehicle-number' });
+    const before = searches.find(({ plate }) => plate === number);
+    if (before && !fresh) return before;
+    const search = { plate: number, vehicle: { ...demoVehicle, reg_no: number }, searchedAt: Date.now() };
+    searches = [search, ...searches.filter((item) => item !== before)];
+    return search;
+  },
+  vehicleHistory: async () => searches,
+  forgetVehicle: async (number) => { searches = searches.filter(({ plate }) => plate !== number); },
+  saveVehicleKey: async () => {},
   watchContent: watch('content', () => entries),
   saveText: async (id, json) => {
     entries = { ...entries, [id]: json };

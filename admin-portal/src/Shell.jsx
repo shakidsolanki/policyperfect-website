@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, FileText, Inbox, LayoutDashboard, LifeBuoy, LogOut, PanelsTopLeft, Users } from 'lucide-react';
+import { CarFront, ExternalLink, FileText, Inbox, LayoutDashboard, LifeBuoy, LogOut, PanelsTopLeft, Users } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { normaliseAccount, normaliseClaim, normalisePolicy } from '../../src/lib/policies.js';
 import { newestFirst, normaliseLead } from './lib/leads';
@@ -50,6 +50,7 @@ const Shell = () => {
           <NavLink to="/policies"><FileText size={18} aria-hidden="true" />Policies{waitingCount > 0 && <span className="count" aria-label={`${waitingCount} to check`}>{waitingCount}</span>}</NavLink>
           <NavLink to="/claims"><LifeBuoy size={18} aria-hidden="true" />Claims</NavLink>
           <NavLink to="/customers"><Users size={18} aria-hidden="true" />Customers{accountCount > 0 && <span className="count" aria-label={`${accountCount} to check`}>{accountCount}</span>}</NavLink>
+          <NavLink to="/vehicles"><CarFront size={18} aria-hidden="true" />Vehicles</NavLink>
           <NavLink to="/website"><PanelsTopLeft size={18} aria-hidden="true" />Website</NavLink>
         </nav>
         <div className="side-end">

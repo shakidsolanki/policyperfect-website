@@ -8,6 +8,7 @@ import Overview from './Overview';
 import Policies from './Policies';
 import Shell from './Shell';
 import SignIn from './SignIn';
+import Vehicles from './Vehicles';
 import Website from './Website';
 import { store } from './lib/store';
 
@@ -23,6 +24,7 @@ const router = createHashRouter([{
     { path: '/claims/:openId', element: <Claims /> },
     { path: '/customers', element: <Customers /> },
     { path: '/customers/:openId', element: <Customers /> },
+    { path: '/vehicles', element: <Vehicles /> },
     { path: '/website', element: <Website /> },
     { path: '/website/:id', element: <Editor /> },
     { path: '*', element: <Overview /> },

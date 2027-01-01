@@ -1,6 +1,7 @@
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { Bytes, addDoc, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { auth, firestore } from './firebaseApp';
+import { askOffice } from './office';
 
 const lead = (id) => doc(firestore, 'policy_leads', id);
 const content = doc(firestore, 'site_content', 'live');
@@ -13,6 +14,8 @@ const watchAll = (name) => (onData, onError) => onSnapshot(
 /** A file is kept in parts under its policy, because one document holds less than 1 MB. */
 const part = (id, index) => doc(firestore, 'policies', id, 'parts', String(index));
 const partsOf = (policy) => Array.from({ length: policy?.file?.parts ?? 0 }, (_, index) => index);
+
+const whoAsks = async () => ({ idToken: await auth.currentUser.getIdToken() });
 
 export const firebaseStore = {
   watchSession: (onChange) => onAuthStateChanged(auth, async (user) => {
@@ -70,6 +73,12 @@ export const firebaseStore = {
   watchAccounts: watchAll('accounts'),
   setAccountStatus: (id, status) => updateDoc(doc(firestore, 'accounts', id), { status, updatedAt: serverTimestamp() }),
   deleteAccount: (id) => deleteDoc(doc(firestore, 'accounts', id)),
+
+  /** A vehicle that was searched before comes from the history. `fresh` asks the service again, which costs a credit. */
+  findVehicle: async (number, fresh = false) => askOffice('vehicle', { ...await whoAsks(), number, fresh }),
+  vehicleHistory: async () => (await askOffice('vehicle-history', await whoAsks())).searches,
+  forgetVehicle: async (number) => { await askOffice('vehicle-forget', { ...await whoAsks(), number }); },
+  saveVehicleKey: async (key) => { await askOffice('vehicle-key', { ...await whoAsks(), key }); },
 
   /** Saved texts are kept as JSON by id, in one document that the website reads. */
   watchContent: (onData, onError) => onSnapshot(content, (snapshot) => onData(snapshot.data()?.entries ?? {}), onError),

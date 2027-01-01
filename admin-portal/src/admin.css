@@ -167,6 +167,31 @@ textarea { display: block; resize: vertical; }
 .card-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .picture .picture-round { width: 112px; height: 112px; padding: 0; border-radius: 50%; object-fit: cover; object-position: center 20%; }
 
+/* Vehicle search */
+.vehicle-search { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; align-items: start; gap: 12px; }
+.vehicle-search .button { margin-top: 29px; }
+.vehicle-search [name='plate'] { text-transform: uppercase; }
+.vehicle, .vehicle-key, .vehicle-history { margin-top: 16px; }
+.vehicle-top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px 24px; }
+.vehicle-notice { display: grid; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 14px; }
+.vehicle-notice p { max-width: 90ch; }
+.vehicle-notice p:first-child { color: var(--ink); font-weight: 600; }
+.vehicle-history h2 { margin-bottom: 8px; }
+.vehicle-history li { border-top: 1px solid var(--line); }
+.vehicle-history li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; width: 100%; padding: 10px 8px; border: 0; background: none; color: var(--ink); text-align: left; }
+.vehicle-history li button:hover { background: var(--bg); }
+.vehicle-history [aria-current='true'] { background: var(--tint); }
+.vehicle-history strong { font-weight: 600; }
+.vehicle-history span, .vehicle-history time { color: var(--ink-3); font-size: 14px; }
+.vehicle-history time, .vehicle-history span:last-child { text-align: right; }
+.vehicle h2 { font-size: 23px; }
+.vehicle-groups { columns: 2 400px; column-gap: 40px; }
+.vehicle-groups > div { break-inside: avoid; }
+.vehicle-groups h3 { margin-top: 0; padding-top: 24px; }
+.vehicle-groups .answers { margin-top: 8px; }
+.vehicle-key summary { font-weight: 600; cursor: pointer; }
+.vehicle-key > p { max-width: 620px; margin-block: 8px 16px; }
+
 /* Website */
 .find { max-width: 620px; margin-bottom: 20px; }
 .area { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px 32px; margin-bottom: 12px; }
@@ -226,7 +251,7 @@ textarea { display: block; resize: vertical; }
   .side > img { width: 140px; margin: 0; }
   .side-end { grid-auto-flow: column; margin: 0 -8px 0 auto; }
   .side-end a, .side-end button { width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  .side nav { position: fixed; inset: auto 0 0; z-index: 5; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  .side nav { position: fixed; inset: auto 0 0; z-index: 5; grid-auto-flow: column; grid-auto-columns: minmax(72px, 1fr); overflow-x: auto; scrollbar-width: none; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
   .side nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 0 2px; font-size: 12px; position: relative; }
   .count { position: absolute; top: 2px; left: calc(50% + 8px); margin: 0; min-width: 20px; padding: 0 5px; font-size: 12px; }
   .page { padding: 20px 16px 32px; }

@@ -3,6 +3,7 @@ import { cleanDetails, cleanEmail, saveAccount, userFor } from './accounts.js';
 import { checkCode, sendCode } from './codes.js';
 import { Problem } from './problem.js';
 import { sendReminders } from './reminders.js';
+import { findVehicle, forgetVehicle, saveVehicleKey, vehicleHistory } from './vehicle.js';
 import { warmUp } from './warm.js';
 
 const actions = {
@@ -35,6 +36,18 @@ const actions = {
     await saveAccount(user.uid, user.email, person);
     return {};
   },
+
+  /** The ones for vehicles are for the admin panel. */
+  vehicle: findVehicle,
+  'vehicle-history': async (values) => ({ searches: await vehicleHistory(values) }),
+  'vehicle-forget': async (values) => {
+    await forgetVehicle(values);
+    return {};
+  },
+  'vehicle-key': async (values) => {
+    await saveVehicleKey(values);
+    return {};
+  },
 };
 
 const answer = (statusCode, body) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
@@ -53,7 +66,7 @@ export const handler = async (event) => {
     if (event.requestContext.http.method !== 'POST' || !Object.hasOwn(actions, action)) return answer(400, { problem: 'failed' });
     return answer(200, await actions[action](values, event.requestContext.http.sourceIp));
   } catch (error) {
-    if (error instanceof Problem) return answer(400, { problem: error.code });
+    if (error instanceof Problem) return answer(400, { problem: error.code, detail: error.detail });
     console.error(error);
     return answer(500, { problem: 'failed' });
   }

@@ -107,7 +107,7 @@ textarea { display: block; resize: vertical; }
 .tabs button:focus-visible, .list li button:focus-visible { outline-offset: -3px; }
 .tabs span, time { color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
-.filters input { grid-column: 1 / -1; }
+.filters input, .filters select:only-of-type { grid-column: 1 / -1; }
 .list ul { flex: 1; overflow-y: auto; }
 .list li { border-bottom: 1px solid var(--line); }
 .list li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; width: 100%; padding: 10px 16px; border: 0; background: none; color: var(--ink); text-align: left; }
@@ -145,6 +145,10 @@ textarea { display: block; resize: vertical; }
 .record .record-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 24px; }
 .record .record-grid .field, .next-step .record-grid { margin-top: 0; }
 .record h3 { margin-top: 28px; }
+.record h3 + .record-grid, .record h3 + .field { margin-top: 12px; }
+.record .record-dates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.record-tip { margin-top: 8px; font-size: 14px; }
+.optional { color: var(--ink-3); font-weight: 400; }
 .record-end { margin-top: 24px; }
 .record-end .danger { margin-left: auto; }
 .steps { margin-top: 8px; border-top: 1px solid var(--line); }
@@ -232,7 +236,7 @@ textarea { display: block; resize: vertical; }
   .waiting li { grid-template-columns: minmax(0, 1fr) auto 48px; gap: 12px; }
   .call span { display: none; }
   .days { gap: 3px; }
-  .record .record-grid { grid-template-columns: 1fr; }
+  .record .record-grid, .record .record-dates { grid-template-columns: 1fr; }
   .editor { padding: 20px 16px 0; }
   .items li { grid-template-columns: minmax(0, 1fr); }
   .item-tools { justify-content: flex-end; margin-top: -4px; }

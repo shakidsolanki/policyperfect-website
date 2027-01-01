@@ -1,27 +1,38 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, Download, MessageCircle, Phone } from 'lucide-react';
+import { useOutletContext } from 'react-router-dom';
 import { cleanMobile, isValidMobile } from '../../src/lib/mobile.js';
 import { FILE_TYPES, expiryText, formatDay, isDay, isDue, isExpired, readFile, saveFile, viewersOf, withoutCountryCode } from '../../src/lib/policies.js';
+import { PERIODS, aboutLabel, byCategory, categoryOf, periodOf, tidyAbout, withChange } from '../../src/lib/policyForm.js';
 import Input from './Input';
-import { productChoices } from './lib/site';
+import { insurerNames, productsNow } from './lib/site';
 import { store } from './lib/store';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FIELDS = ['holder', 'mobile', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'reason'];
-const empty = Object.fromEntries(FIELDS.map((name) => [name, '']));
+const FIELDS = ['mobile', 'holder', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'reason'];
+const empty = { ...Object.fromEntries(FIELDS.map((name) => [name, ''])), period: '1' };
 
 /** An agent who sends the policy of a customer stays on it, so it does not vanish from their list. */
 const startValues = (policy) => {
   if (!policy) return empty;
-  const values = Object.fromEntries(FIELDS.map((name) => [name, policy[name] ?? '']));
+  const values = { ...Object.fromEntries(FIELDS.map((name) => [name, policy[name] ?? ''])), period: periodOf(policy) };
   const sender = withoutCountryCode(policy.requestedBy);
   return policy.status === 'waiting' && sender && sender !== policy.mobile && !values.agentMobile ? { ...values, agentMobile: sender } : values;
 };
 
+/** A number the office already knows brings its name and email. Nothing that is written gets replaced. */
+const withKnownCustomer = (values, policies, accounts) => {
+  if (!isValidMobile(values.mobile)) return values;
+  const mobile = cleanMobile(values.mobile);
+  const earlier = policies?.find((policy) => policy.mobile === mobile && policy.status === 'active');
+  const account = accounts?.find((item) => item.mobile === mobile && item.status === 'linked');
+  return { ...values, holder: values.holder || earlier?.holder || account?.name || '', email: values.email || earlier?.email || account?.email || '' };
+};
+
 const findProblems = (values, status) => {
   const found = {};
-  if (values.holder.trim().length < 2) found.holder = 'Write the name on the policy.';
   if (!isValidMobile(values.mobile)) found.mobile = 'Write a 10-digit mobile number. The policy opens for this number.';
+  if (values.holder.trim().length < 2) found.holder = 'Write the name on the policy.';
   if (values.email.trim() && !EMAIL.test(values.email.trim())) found.email = 'Check this email address or leave it empty.';
   if (values.agentMobile && !isValidMobile(values.agentMobile)) found.agentMobile = 'Write a 10-digit mobile number or leave it empty.';
   if (!values.product) found.product = 'Choose one.';
@@ -34,13 +45,24 @@ const findProblems = (values, status) => {
 
 const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   const formRef = useRef(null);
+  const { saved, policies, accounts } = useOutletContext();
   const [values, setValues] = useState(() => startValues(policy));
   const [file, setFile] = useState(null);
   const [problems, setProblems] = useState({});
   const [state, setState] = useState('');
 
+  const categories = byCategory(productsNow(saved));
+  const category = categoryOf(values.product, categories);
+  const unknown = values.product && !categories.some(([, names]) => names.includes(values.product));
+
+  const change = (name, value) => {
+    const next = withChange(values, name, value);
+    setValues(name === 'mobile' && !policy ? withKnownCustomer(next, policies, accounts) : next);
+    setProblems((now) => ({ ...now, [name]: undefined, ...(['starts', 'period'].includes(name) && { expires: undefined }) }));
+    setState('');
+  };
   const input = (name, label, more = {}) => (
-    <Input label={label} problem={problems[name]} name={name} value={values[name]} onChange={(value) => { setValues({ ...values, [name]: value }); setState(''); }} {...more} />
+    <Input label={label} problem={problems[name]} name={name} value={values[name]} onChange={(value) => change(name, value)} {...more} />
   );
 
   const choose = async (event) => {
@@ -61,8 +83,9 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
       return;
     }
     setState('saving');
-    const tidy = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
+    const tidy = Object.fromEntries(FIELDS.map((key) => [key, values[key].trim()]));
     tidy.email = tidy.email.toLowerCase();
+    tidy.about = tidyAbout(tidy.about, category);
     const numbers = { mobile: cleanMobile(tidy.mobile), agentMobile: tidy.agentMobile && cleanMobile(tidy.agentMobile) };
     try {
       const id = await store.savePolicy(policy, { ...tidy, ...numbers, viewers: viewersOf(numbers), status, reason: status === 'rejected' ? tidy.reason : '' }, file);
@@ -102,21 +125,31 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
         </div>
       )}
 
+      <h3>Customer</h3>
       <div className="record-grid">
+        {input('mobile', 'Mobile number', { type: 'tel', maxLength: 16 })}
         {input('holder', 'Name on the policy', { maxLength: 80 })}
-        {input('mobile', 'Mobile number of the customer', { type: 'tel', maxLength: 16 })}
-        {input('email', 'Email of the customer, for sign-in and reminders', { type: 'email', maxLength: 120 })}
-        {input('product', 'Insurance', { options: [...new Set([...productChoices.map(([, name]) => name), 'Other insurance', values.product].filter(Boolean))] })}
-        {input('about', 'Vehicle number or who is covered', { maxLength: 120 })}
-        {input('insurer', 'Insurance company', { maxLength: 80 })}
-        {input('number', 'Policy number', { maxLength: 60 })}
-        {input('starts', 'Starts on', { type: 'date' })}
-        {input('expires', 'Expires on', { type: 'date' })}
-        {input('premium', 'Premium', { maxLength: 40 })}
-        {input('agentMobile', 'Agent mobile, sees this policy too', { type: 'tel', maxLength: 16 })}
+        {input('email', 'Email, for sign-in and reminders', { type: 'email', maxLength: 120, optional: true })}
+        {input('agentMobile', 'Agent mobile, sees this policy too', { type: 'tel', maxLength: 16, optional: true })}
       </div>
+      <h3>Policy</h3>
+      <div className="record-grid">
+        {input('product', 'Insurance', { groups: unknown ? [...categories, ['Saved as', [values.product]]] : categories })}
+        {input('insurer', 'Insurance company', { maxLength: 80, suggestions: insurerNames(saved), placeholder: 'Type a few letters', optional: true })}
+        {input('about', values.product ? aboutLabel(category) : 'Vehicle number or who is covered', { maxLength: 120, optional: true })}
+        {input('number', 'Policy number', { maxLength: 60, optional: true })}
+        {input('premium', 'Premium', { maxLength: 40, optional: true })}
+      </div>
+      <h3>Dates</h3>
+      <div className="record-grid record-dates">
+        {input('starts', 'Starts on', { type: 'date' })}
+        {input('period', 'Period', { options: PERIODS })}
+        {input('expires', 'Expires on', { type: 'date' })}
+      </div>
+      <p className="muted record-tip">The end date fills itself from the start date and period. You can still change it.</p>
+      <h3>File and note</h3>
       <label className="field"><span>{policy?.file ? 'Replace the file' : 'Policy file, PDF or photo up to 4 MB'}</span><input type="file" name="file" accept={FILE_TYPES.join(',')} onChange={choose} aria-invalid={Boolean(problems.file)} />{problems.file && <p className="problem">{problems.file}</p>}</label>
-      {input('note', 'Note for the customer', { long: true, maxLength: 500 })}
+      {input('note', 'Note for the customer', { long: true, maxLength: 500, optional: true })}
       {status !== 'active' && input('reason', 'Reason, if you do not accept it', { long: true, maxLength: 300 })}
 
       <div className="row record-end">

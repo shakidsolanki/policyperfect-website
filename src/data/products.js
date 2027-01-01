@@ -1,3 +1,5 @@
+import { searchTexts } from './searchTexts.js';
+
 export const groups = [
   { id: 'vehicle', label: 'Vehicles' },
   { id: 'health', label: 'Health and travel' },
@@ -345,7 +347,10 @@ const list = [
 ];
 
 /** photo replaces the moving picture on the page. hidden takes the product off the website. */
-export const products = list.map((product) => ({ ...product, photo: '', hidden: false }));
+export const products = list.map((product) => {
+  const [seoTitle, seoDescription] = searchTexts[product.slug];
+  return { seoTitle, seoDescription, ...product, photo: '', hidden: false };
+});
 
 export const shownProducts = () => products.filter(({ hidden }) => !hidden);
 

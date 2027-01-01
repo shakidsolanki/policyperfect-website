@@ -6,6 +6,7 @@ import Picture from './Picture';
 import { pages } from '../data/pages';
 import { groups, shownProducts } from '../data/products';
 import { ACCOUNT } from '../lib/accountLinks';
+import { getAccountReady, useSignedIn } from '../lib/signedIn';
 import { site, telLink, whatsappLink } from '../data/site';
 
 const text = pages.frame;
@@ -14,6 +15,8 @@ const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [picturesWanted, setPicturesWanted] = useState(false);
+  const signedIn = useSignedIn();
   const headerRef = useRef(null);
   const closeTimer = useRef(null);
 
@@ -40,6 +43,9 @@ const Header = () => {
       window.removeEventListener('pointerdown', onPress);
     };
   }, [menuOpen, productsOpen]);
+
+  // The pictures of the list are loaded the first time it opens, not with every page.
+  if ((menuOpen || productsOpen) && !picturesWanted) setPicturesWanted(true);
 
   // A mouse opens the list by pointing at it. Touch and keyboard use the button.
   // The short delay lets the pointer cross the gap between the button and the list.
@@ -75,7 +81,7 @@ const Header = () => {
                       <p>{label}</p>
                       <div>
                         {shownProducts().filter(({ group }) => group === id).map(({ slug, icon, photo, name }) => (
-                          <Link key={slug} to={`/${slug}`} onClick={closeAll}><Art name={icon} photo={photo} />{name}</Link>
+                          <Link key={slug} to={`/${slug}`} onClick={closeAll}>{picturesWanted ? <Art name={icon} photo={photo} /> : <span className="art art-later" />}{name}</Link>
                         ))}
                       </div>
                     </div>
@@ -87,7 +93,7 @@ const Header = () => {
             {text.links.filter(({ to }) => to !== ACCOUNT).map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
           </nav>
 
-          {pages.account.on && <Link className="button button-plain button-small header-sign-in" to={ACCOUNT} onClick={closeAll}>{pages.account.signIn}</Link>}
+          {pages.account.on && <Link className="button button-plain button-small header-sign-in" to={ACCOUNT} onClick={closeAll} onPointerEnter={getAccountReady} onFocus={getAccountReady}>{signedIn ? text.links.find(({ to }) => to === ACCOUNT)?.label ?? pages.account.policies : pages.account.signIn}</Link>}
           <Link className="button button-small header-cta" to="/get-quote" onClick={closeAll}>{text.button}</Link>
           <button type="button" className="menu-button" aria-expanded={menuOpen} aria-controls="site-nav" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}

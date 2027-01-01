@@ -7,6 +7,7 @@ import { pages } from '../data/pages';
 import { whatsappLink } from '../data/site';
 import { fill } from '../lib/fill';
 import { withoutCountryCode } from '../lib/policies';
+import { getAccountReady, rememberSignIn, useSignedIn } from '../lib/signedIn';
 
 const Papers = lazy(() => import('../account/Papers'));
 
@@ -19,8 +20,13 @@ const useSession = (on) => {
     if (!on) return undefined;
     let stop = null;
     let wanted = true;
+    const show = (found) => {
+      rememberSignIn(Boolean(found));
+      setSession(found);
+    };
+    getAccountReady();
     import('../account/accountStore')
-      .then(({ watchAccount }) => { if (wanted) stop = watchAccount(setSession); })
+      .then(({ watchAccount }) => { if (wanted) stop = watchAccount(show); })
       .catch((error) => { console.error('The account could not be started:', error); setSession(null); });
     return () => { wanted = false; stop?.(); };
   }, [on]);
@@ -45,6 +51,7 @@ const Waiting = ({ session: { email, account, error } }) => {
 
 const Account = () => {
   const [session, setSession] = useSession(text.on);
+  const signedInBefore = useSignedIn();
   if (!text.on) {
     return (
       <>
@@ -56,6 +63,7 @@ const Account = () => {
   const isOpen = session?.account?.status === 'linked';
   const panel = () => {
     if (isOpen) return undefined;
+    if (session === undefined && signedInBefore) return <div className="form form-opening" role="status"><h2>{text.opening}</h2></div>;
     if (!session) return <SignIn />;
     return session.account || session.error ? <Waiting session={session} /> : <Details onSaved={setSession} />;
   };

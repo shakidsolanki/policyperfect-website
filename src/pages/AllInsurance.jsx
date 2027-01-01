@@ -18,7 +18,7 @@ const AllInsurance = () => {
 
   return (
     <>
-      <SEO title={text.seoTitle} description={text.seoDescription} />
+      <SEO title={text.seoTitle} description={text.seoDescription} list={shownProducts()} />
       <PageHead title={text.title}>
         <p>{text.intro}</p>
         <input className="search" type="search" aria-label="Search insurance" placeholder={text.searchHint} value={query} onChange={(event) => setQuery(event.target.value)} />

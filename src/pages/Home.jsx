@@ -34,7 +34,7 @@ const Home = () => (
             <a href={telLink()}>{text.call}</a>
           </div>
         </div>
-        <Picture className="hero-art" src={text.photo || '/hero.webp'} width="1060" height="939" fetchPriority="high" />
+        <Picture className="hero-art" src={text.photo || '/hero.webp'} {...(!text.photo && { srcSet: '/hero-small.webp 640w, /hero.webp 1060w', sizes: '(max-width: 700px) 300px, 500px' })} width="1060" height="939" fetchPriority="high" />
       </div>
     </section>
 
@@ -42,7 +42,7 @@ const Home = () => (
       <h2 id="quick-title">{text.quickTitle}</h2>
       <div className="quick-list">
         {quick().map(({ slug, label, icon, photo }, index) => (
-          <Link key={slug} style={{ animationDelay: `${200 + index * 45}ms` }} to={`/${slug}`}><span><Art name={icon} photo={photo} eager /></span><strong>{label}</strong></Link>
+          <Link key={slug} style={{ animationDelay: `${60 + index * 30}ms` }} to={`/${slug}`}><span><Art name={icon} photo={photo} eager /></span><strong>{label}</strong></Link>
         ))}
       </div>
       <Link className="button button-plain quick-all" to="/all-insurance">{text.productsLink}</Link>

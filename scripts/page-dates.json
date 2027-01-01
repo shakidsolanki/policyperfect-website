@@ -1,0 +1,174 @@
+{
+  "/": {
+    "print": "db7417ddd4e6d876",
+    "date": "2027-01-01"
+  },
+  "/car-insurance": {
+    "print": "31ec45f48b6ad47f",
+    "date": "2027-01-01"
+  },
+  "/bike-insurance": {
+    "print": "42a6f72437dea42a",
+    "date": "2027-01-01"
+  },
+  "/health-insurance": {
+    "print": "e3c6ae9ee23f4f11",
+    "date": "2027-01-01"
+  },
+  "/senior-citizen-insurance": {
+    "print": "3d6e86cf38cf9a9d",
+    "date": "2027-01-01"
+  },
+  "/critical-illness-insurance": {
+    "print": "b60dc4e8e19ce176",
+    "date": "2027-01-01"
+  },
+  "/life-insurance": {
+    "print": "4508c1c43c89903b",
+    "date": "2027-01-01"
+  },
+  "/travel-insurance": {
+    "print": "0cc0f8512de9404f",
+    "date": "2027-01-01"
+  },
+  "/pet-insurance": {
+    "print": "10db7525f19bfb4c",
+    "date": "2027-01-01"
+  },
+  "/home-insurance": {
+    "print": "05d77edca0a534da",
+    "date": "2027-01-01"
+  },
+  "/fire-insurance": {
+    "print": "769f13a294bd5f1b",
+    "date": "2027-01-01"
+  },
+  "/business-insurance": {
+    "print": "1451d61ce1fc430e",
+    "date": "2027-01-01"
+  },
+  "/group-health-insurance": {
+    "print": "69aa87555124f3e4",
+    "date": "2027-01-01"
+  },
+  "/workmen-compensation": {
+    "print": "b7b59ae18cd71f14",
+    "date": "2027-01-01"
+  },
+  "/marine-insurance": {
+    "print": "512f9dbfc3b47c38",
+    "date": "2027-01-01"
+  },
+  "/cyber-insurance": {
+    "print": "12a9b62743beba1a",
+    "date": "2027-01-01"
+  },
+  "/commercial-vehicle-insurance": {
+    "print": "26f22ab13de8c859",
+    "date": "2027-01-01"
+  },
+  "/super-top-up-health-insurance": {
+    "print": "587b86b099123f46",
+    "date": "2027-01-01"
+  },
+  "/personal-accident-insurance": {
+    "print": "4b75c2e55600822c",
+    "date": "2027-01-01"
+  },
+  "/savings-plans": {
+    "print": "075b27b334502d95",
+    "date": "2027-01-01"
+  },
+  "/ulip-plans": {
+    "print": "6d69275b724943b2",
+    "date": "2027-01-01"
+  },
+  "/child-plans": {
+    "print": "4b9f96e489174854",
+    "date": "2027-01-01"
+  },
+  "/pension-plans": {
+    "print": "4e6d4a12eb711a36",
+    "date": "2027-01-01"
+  },
+  "/crop-insurance": {
+    "print": "0631fbe9f89eb98b",
+    "date": "2027-01-01"
+  },
+  "/cattle-insurance": {
+    "print": "bea6a3b1f75e162d",
+    "date": "2027-01-01"
+  },
+  "/burglary-insurance": {
+    "print": "d2f68e625124f52d",
+    "date": "2027-01-01"
+  },
+  "/group-life-insurance": {
+    "print": "433680d8984d82c6",
+    "date": "2027-01-01"
+  },
+  "/liability-insurance": {
+    "print": "656f584404cd4385",
+    "date": "2027-01-01"
+  },
+  "/engineering-insurance": {
+    "print": "ff98416fb272dce4",
+    "date": "2027-01-01"
+  },
+  "/all-insurance": {
+    "print": "6fd3e2088f599b1a",
+    "date": "2027-01-01"
+  },
+  "/get-quote": {
+    "print": "336767d443bb2b6b",
+    "date": "2027-01-01"
+  },
+  "/policy-renewal": {
+    "print": "d31e36cdaf0c8107",
+    "date": "2027-01-01"
+  },
+  "/claim-assistance": {
+    "print": "8e577bd609c04e3e",
+    "date": "2027-01-01"
+  },
+  "/insurance-rules": {
+    "print": "ce21dc7c87f3dbb6",
+    "date": "2027-01-01"
+  },
+  "/about-us": {
+    "print": "205e6b61c3756ed1",
+    "date": "2027-01-01"
+  },
+  "/contact-us": {
+    "print": "9e50abea56b40f67",
+    "date": "2027-01-01"
+  },
+  "/my-policies": {
+    "print": "0fbeb130afc06a4a",
+    "date": "2027-01-01"
+  },
+  "/privacy-policy": {
+    "print": "341e828482c77f0a",
+    "date": "2027-01-01"
+  },
+  "/terms-and-conditions": {
+    "print": "413ac94b5011305b",
+    "date": "2027-01-01"
+  },
+  "/disclaimer": {
+    "print": "61f54000240f1662",
+    "date": "2027-01-01"
+  },
+  "/refund-cancellation-policy": {
+    "print": "5880fcca11c528c6",
+    "date": "2027-01-01"
+  },
+  "/grievance-redressal": {
+    "print": "f44f34b9912c6fc5",
+    "date": "2027-01-01"
+  },
+  "/cookie-policy": {
+    "print": "fdd4096b150dcf7f",
+    "date": "2027-01-01"
+  }
+}

@@ -22,8 +22,8 @@ const Product = ({ product }) => {
   return (
     <>
       <SEO
-        title={fill(text.seoTitle, { insurance: product.name })}
-        description={fill(text.seoDescription, { insurance: product.name })}
+        title={product.seoTitle || fill(text.seoTitle, { insurance: product.name })}
+        description={product.seoDescription || fill(text.seoDescription, { insurance: product.name })}
         heading={product.name}
         product={{ name: product.name, description: product.intro }}
         faq={guide.faq}

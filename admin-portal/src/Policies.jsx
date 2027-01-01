@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { Download, Plus } from 'lucide-react';
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { downloadPolicies, expiryText, isDue, isExpired, nextFirst } from '../../src/lib/policies.js';
+import { byCategory, categoryOf } from '../../src/lib/policyForm.js';
 import PolicyForm from './PolicyForm';
+import { productsNow } from './lib/site';
 import { store } from './lib/store';
 
 const TABS = {
@@ -15,7 +17,7 @@ const TABS = {
 const STATUS = { waiting: 'To check', rejected: 'Not accepted' };
 
 const Policies = () => {
-  const { policies } = useOutletContext();
+  const { policies, saved } = useOutletContext();
   const { openId } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -24,20 +26,22 @@ const Policies = () => {
 
   const tab = TABS[params.get('show')] ? params.get('show') : 'All';
   const search = params.get('search') ?? '';
+  const category = params.get('category') ?? '';
+  const categories = useMemo(() => byCategory(productsNow(saved)), [saved]);
   const filter = (key, value) => setParams((now) => { if (value) now.set(key, value); else now.delete(key); return now; }, { replace: true });
   const go = (id) => navigate({ pathname: id ? `/policies/${id}` : '/policies', search: params.toString() });
 
   const found = useMemo(() => {
     const words = search.trim().toLowerCase();
-    return (policies ?? []).filter((policy) => !words || [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about].join(' ').toLowerCase().includes(words)).sort(nextFirst);
-  }, [policies, search]);
+    return (policies ?? []).filter((policy) => !category || categoryOf(policy.product, categories) === category).filter((policy) => !words || [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about].join(' ').toLowerCase().includes(words)).sort(nextFirst);
+  }, [policies, search, category, categories]);
   const visible = found.filter(TABS[tab]);
   const open = policies?.find(({ id }) => id === openId);
 
   const download = async () => {
     setMaking(true);
     try {
-      await downloadPolicies(visible, { office: true });
+      await downloadPolicies(visible, { office: true, categoryOf: (product) => categoryOf(product, categories) });
       setError('');
     } catch (failure) {
       console.error('Excel was not made:', failure);
@@ -77,6 +81,7 @@ const Policies = () => {
           </div>
           <div className="filters">
             <input type="search" placeholder="Name, number, vehicle or insurer" aria-label="Search policies" value={search} onChange={(event) => filter('search', event.target.value)} />
+            <select aria-label="Category" value={category} onChange={(event) => filter('category', event.target.value)}><option value="">All insurance</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select>
           </div>
           {!policies && <p className="empty" role="status">Loading policies</p>}
           {policies && !visible.length && <p className="empty">{policies.length ? 'Nothing matches.' : 'No policies yet. Add one, and the customer can download it from their account.'}</p>}

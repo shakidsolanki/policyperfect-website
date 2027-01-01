@@ -3,8 +3,14 @@ import { cleanDetails, cleanEmail, saveAccount, userFor } from './accounts.js';
 import { checkCode, sendCode } from './codes.js';
 import { Problem } from './problem.js';
 import { sendReminders } from './reminders.js';
+import { warmUp } from './warm.js';
 
 const actions = {
+  ready: async () => {
+    await warmUp();
+    return {};
+  },
+
   send: async ({ email }, ip) => {
     await sendCode(cleanEmail(email), ip);
     return {};

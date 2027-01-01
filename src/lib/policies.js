@@ -100,7 +100,7 @@ export const saveFile = (parts, policy) => {
 const STATUS_WORDS = { active: 'Confirmed', waiting: 'Waiting for check', rejected: 'Not accepted' };
 
 /** Makes an Excel list of policies, with the next renewal first. */
-export const downloadPolicies = async (policies, { office = false } = {}) => {
+export const downloadPolicies = async (policies, { office = false, categoryOf } = {}) => {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
   const text = (value) => ({ type: String, value: String(value ?? ''), wrap: true, alignVertical: 'top' });
   const day = (value) => (isDay(value) ? { type: Date, value: new Date(asUtc(value)), format: 'dd mmm yyyy', alignVertical: 'top' } : text(''));
@@ -108,7 +108,7 @@ export const downloadPolicies = async (policies, { office = false } = {}) => {
   const columns = [
     ['Expires on', 14, ({ expires }) => day(expires)], ['Days left', 10, ({ expires }) => number(daysLeft(expires))],
     ['Name', 24, ({ holder }) => text(holder)], ['Mobile', 14, ({ mobile }) => text(mobile)],
-    ['Insurance', 26, ({ product }) => text(product)], ['For', 22, ({ about }) => text(about)],
+    ...(categoryOf ? [['Category', 22, ({ product }) => text(categoryOf(product))]] : []), ['Insurance', 26, ({ product }) => text(product)], ['For', 22, ({ about }) => text(about)],
     ['Insurer', 22, ({ insurer }) => text(insurer)], ['Policy number', 24, ({ number: value }) => text(value)],
     ['Starts on', 14, ({ starts }) => day(starts)], ['Premium', 12, ({ premium }) => text(premium)],
     ['Status', 18, ({ status }) => text(STATUS_WORDS[status])],

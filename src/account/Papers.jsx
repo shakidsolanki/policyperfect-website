@@ -126,7 +126,7 @@ const Papers = ({ account }) => {
             </div>
             <Reminders initial={account.reminders !== false} />
             <p role="status" className={message ? 'papers-message' : undefined}>{message}</p>
-            {adding && <AddPolicy mobile={mobile} policies={papers.policies} onSent={sent} onCancel={() => setAdding(false)} />}
+            {adding && <AddPolicy name={account.name} mobile={mobile} policies={papers.policies} onSent={sent} onCancel={() => setAdding(false)} />}
             {papers.policies.length === 0 && !adding && <p>{text.noPolicies}</p>}
             <ul className="paper-list">{papers.policies.map((policy) => <Policy key={policy.id} policy={policy} mobile={mobile} />)}</ul>
           </section>

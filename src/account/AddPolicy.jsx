@@ -1,8 +1,10 @@
 import { useId, useRef, useState } from 'react';
+import { insurers } from '../data/insurers';
 import { pages } from '../data/pages';
 import { shownProducts } from '../data/products';
 import { cleanMobile, isValidMobile } from '../lib/mobile';
 import { FILE_TYPES, isDay, readFile } from '../lib/policies';
+import { PERIODS, aboutLabel, byCategory, categoryOf, tidyAbout, withChange } from '../lib/policyForm';
 import { requestPolicy } from './accountStore';
 
 const text = pages.account;
@@ -20,14 +22,19 @@ const Field = ({ label, optional, problem, children }) => {
 };
 
 /** A customer or agent sends a policy of their own. The office checks it first. */
-const AddPolicy = ({ mobile, policies, onSent, onCancel }) => {
+const AddPolicy = ({ name, mobile, policies, onSent, onCancel }) => {
   const formRef = useRef(null);
-  const [values, setValues] = useState({ holder: '', mobile, product: '', insurer: '', number: '', about: '', starts: '', expires: '' });
+  const [values, setValues] = useState({ holder: name, mobile, product: '', insurer: '', number: '', about: '', starts: '', period: '1', expires: '' });
   const [file, setFile] = useState(null);
   const [problems, setProblems] = useState({});
   const [state, setState] = useState('');
 
-  const change = (event) => setValues({ ...values, [event.target.name]: event.target.value });
+  const categories = byCategory(shownProducts());
+  const category = categoryOf(values.product, categories);
+  const change = (event) => {
+    setValues(withChange(values, event.target.name, event.target.value));
+    setProblems((now) => ({ ...now, [event.target.name]: undefined, ...(['starts', 'period'].includes(event.target.name) && { expires: undefined }) }));
+  };
   const input = (name, more = {}) => (shared) => <input {...shared} {...more} name={name} value={values[name]} onChange={change} />;
 
   const choose = async (event) => {
@@ -59,8 +66,8 @@ const AddPolicy = ({ mobile, policies, onSent, onCancel }) => {
     }
     setState('sending');
     try {
-      const tidy = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
-      await requestPolicy(mobile, { ...tidy, mobile: cleanMobile(values.mobile) }, file, policies);
+      const tidy = Object.fromEntries(Object.entries(values).filter(([key]) => key !== 'period').map(([key, value]) => [key, value.trim()]));
+      await requestPolicy(mobile, { ...tidy, about: tidyAbout(values.about, category), mobile: cleanMobile(values.mobile) }, file, policies);
       onSent();
     } catch (error) {
       console.error('Policy was not sent:', error);
@@ -76,14 +83,19 @@ const AddPolicy = ({ mobile, policies, onSent, onCancel }) => {
         <Field label="Name on the policy" problem={problems.holder}>{input('holder', { autoComplete: 'name', maxLength: 80 })}</Field>
         <Field label="Mobile number of the policy holder" problem={problems.mobile}>{input('mobile', { type: 'tel', inputMode: 'tel', maxLength: 16 })}</Field>
         <Field label="Insurance" problem={problems.product}>
-          {(shared) => <select {...shared} name="product" value={values.product} onChange={change}><option value="">Choose one</option>{shownProducts().map(({ slug, name }) => <option key={slug}>{name}</option>)}<option>Other insurance</option></select>}
+          {(shared) => <select {...shared} name="product" value={values.product} onChange={change}><option value="">Choose one</option>{categories.map(([label, names]) => <optgroup label={label} key={label}>{names.map((item) => <option key={item}>{item}</option>)}</optgroup>)}</select>}
         </Field>
-        <Field label="Insurance company" optional>{input('insurer', { maxLength: 80 })}</Field>
+        <Field label="Insurance company" optional>{input('insurer', { maxLength: 80, list: 'insurer-names', placeholder: 'Type a few letters' })}</Field>
         <Field label="Policy number" optional>{input('number', { maxLength: 60 })}</Field>
-        <Field label="Vehicle number or who is covered" optional>{input('about', { maxLength: 120 })}</Field>
+        <Field label={values.product ? aboutLabel(category) : 'Vehicle number or who is covered'} optional>{input('about', { maxLength: 120 })}</Field>
+      </div>
+      <div className="field-grid field-dates">
         <Field label="Starts on" optional>{input('starts', { type: 'date', min: '2000-01-01', max: '2099-12-31' })}</Field>
+        <Field label="Policy period">{(shared) => <select {...shared} name="period" value={values.period} onChange={change}>{PERIODS.map(([years, label]) => <option key={label} value={years}>{label}</option>)}</select>}</Field>
         <Field label="Expires on" problem={problems.expires}>{input('expires', { type: 'date', min: '2000-01-01', max: '2099-12-31' })}</Field>
       </div>
+      <p className="field-tip">The end date fills itself from the start date. Check it against your policy.</p>
+      <datalist id="insurer-names">{[...insurers.general, ...insurers.life].map((item) => <option key={item.name} value={item.name} />)}</datalist>
       <Field label="Policy file, PDF or photo up to 4 MB" problem={problems.file}>{(shared) => <input {...shared} type="file" name="file" accept={FILE_TYPES.join(',')} onChange={choose} />}</Field>
       {state === 'failed' && <p className="form-failed" role="alert">{pages.forms.failedText}</p>}
       <div className="form-actions">

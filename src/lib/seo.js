@@ -62,6 +62,12 @@ const service = (url, { name, description }) => ({
   areaServed: INDIA,
 });
 
+const listOf = (url, products) => ({
+  '@type': 'ItemList',
+  '@id': `${url}#list`,
+  itemListElement: products.map(({ slug, name }, index) => ({ '@type': 'ListItem', position: index + 1, name, url: `${site.url}/${slug}` })),
+});
+
 const questions = (url, faq) => ({
   '@type': 'FAQPage',
   '@id': `${url}#questions`,
@@ -72,14 +78,16 @@ const questions = (url, faq) => ({
  * What search engines and shared links show for one page.
  * `canonical` names another page when this one only repeats it.
  */
-export const headFor = ({ pathname, title, description, heading = title, canonical = pathname, noindex = false, product, faq }) => {
+export const headFor = ({ pathname, title, description, heading = title, canonical = pathname, noindex = false, product, faq, list }) => {
   const url = `${site.url}${canonical}`;
   const isHome = pathname === '/';
   const graph = [
     office(),
     { '@type': 'WebSite', '@id': WEBSITE, url: `${site.url}/`, name: site.name, alternateName: SHORT_NAME, inLanguage: 'en-IN', publisher: { '@id': OFFICE } },
+    { '@type': 'WebPage', '@id': `${url}#page`, url, name: title, description, inLanguage: 'en-IN', isPartOf: { '@id': WEBSITE }, about: { '@id': product ? `${url}#service` : OFFICE }, breadcrumb: isHome ? undefined : { '@id': `${url}#path` } },
     !isHome && breadcrumbs(url, heading),
     product && service(url, product),
+    list && listOf(url, list),
     faq?.length > 0 && questions(url, faq),
   ].filter(Boolean);
   return {

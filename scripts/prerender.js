@@ -8,6 +8,7 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { build } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -38,9 +39,35 @@ const removeOldPictures = async () => {
 
 const tagHtml = ([tag, attributes]) => `<${tag} ${Object.entries(attributes).map(([name, value]) => `${name}="${escapeHtml(value)}"`).join(' ')} />`;
 
+/** The styles travel inside the page, and the main font starts early. Both save a trip before anything shows. */
+const withStyles = async (template) => {
+  const assets = await readdir(path.join(DIST, 'assets'));
+  const font = assets.find((name) => /^libre-franklin-latin-wght-normal-.*\.woff2$/.test(name));
+  const [link, file] = template.match(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/) ?? [];
+  if (!font || !link) throw new Error('The styles or the main font were not found in the build.');
+  const css = (await readFile(path.join(DIST, file), 'utf8')).trim();
+  return template.replace(link, () => `<link rel="preload" href="/assets/${font}" as="font" type="font/woff2" crossorigin />\n    <style>${css}</style>`);
+};
+
 const emptyShell = (template) => template
   .replace(/\s*<title>[\s\S]*?<\/title>/, '')
   .replace(/\s*<meta (?:name="description"|property="og:(?:title|description|url|image)")[^>]*>/g, '');
+
+/**
+ * The sitemap tells Google when the words of a page last changed. A new build alone is no change,
+ * so the date of every page is kept in scripts/page-dates.json together with a print of its words.
+ */
+const datesFor = async (words) => {
+  const file = at('scripts', 'page-dates.json');
+  const before = JSON.parse(await readFile(file, 'utf8').catch(() => '{}'));
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = Object.fromEntries(Object.entries(words).map(([address, text]) => {
+    const print = createHash('sha256').update(text).digest('hex').slice(0, 16);
+    return [address, before[address]?.print === print ? before[address] : { print, date: today }];
+  }));
+  await writeFile(file, `${JSON.stringify(dates, null, 2)}\n`);
+  return dates;
+};
 
 const main = async () => {
   await build({ root, logLevel: 'warn', build: { ssr: at('src/entry-server.jsx'), outDir: SERVER, emptyOutDir: true, copyPublicDir: false } });
@@ -49,11 +76,12 @@ const main = async () => {
   const content = await fetchSaved();
   if (content === null) throw new Error('The texts from the admin panel could not be read. No pages were written.');
   putSavedContent(content);
-  const template = await readFile(path.join(DIST, 'index.html'), 'utf8');
-  const shell = emptyShell(template);
+  const shell = emptyShell(await withStyles(await readFile(path.join(DIST, 'index.html'), 'utf8')));
 
+  const words = {};
   const pageHtml = (address) => {
     const { html, head } = renderPage(address);
+    words[address] = [head.title, head.description, html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<[^>]+>/g, ' ')].join(' ');
     if (head.robots === 'noindex' && address !== ACCOUNT) throw new Error(`${address} is an unknown page`);
     const tags = [
       `<title>${escapeHtml(head.title)}</title>`,
@@ -75,8 +103,8 @@ const main = async () => {
   await writeFile(path.join(DIST, 'fallback.html'), shell.replace('</head>', '  <title>Policy Perfect Insurance</title>\n    <meta name="robots" content="noindex" />\n  </head>'));
 
   await removeOldPictures();
-  const today = new Date().toISOString().slice(0, 10);
-  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc><lastmod>${today}</lastmod></url>`);
+  const dates = await datesFor(Object.fromEntries(pages.map((address) => [address, words[address]])));
+  const urls = pages.map((address) => `  <url><loc>${site.url}${address}</loc><lastmod>${dates[address].date}</lastmod></url>`);
   await writeFile(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 
   // Amplify serves /car-insurance from car-insurance/index.html by itself. It accepts at most 100 routes.

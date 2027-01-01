@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 const Words = ({ children }) => children.split(' ').map((word, index) => (
   <Fragment key={`${word}-${index}`}>
     {index > 0 && ' '}
-    <span className="word"><span style={{ animationDelay: `${120 + index * 70}ms` }}>{word}</span></span>
+    <span className="word"><span style={{ animationDelay: `${30 + index * 40}ms` }}>{word}</span></span>
   </Fragment>
 ));
 

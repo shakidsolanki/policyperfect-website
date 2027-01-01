@@ -15,6 +15,8 @@ const messageFor = (code) => ({
   'wrong-code': text.codeError, 'old-code': text.codeOld, 'too-many-tries': text.codeOld,
   'too-soon': text.tooSoon, 'too-many': text.tooMany, 'office-email': text.officeEmail,
 })[code] ?? text.sendError;
+/** Refusals that ask for another email. The others leave the box for the code open. */
+const EMAIL_REFUSED = ['email', 'office-email'];
 const FIELD_OF = { email: 'email', name: 'name', mobile: 'mobile', 'wrong-code': 'code', 'old-code': 'code', 'too-many-tries': 'code' };
 
 const Field = ({ name, label, note, problem, ...rest }) => {
@@ -92,6 +94,7 @@ const SignIn = () => {
   const [isNew, setIsNew] = useState(true);
   const [step, setStep] = useState('start');
   const [values, setValues] = useState({ name: '', mobile: '', email: '', code: '' });
+  const [sending, setSending] = useState(false);
   const { busy, problems, setProblems, run } = useAction();
   const change = (event) => setValues({ ...values, [event.target.name]: event.target.value });
   const email = values.email.trim();
@@ -99,28 +102,43 @@ const SignIn = () => {
   const send = () => {
     const found = { ...(isNew && personProblems(values)), ...(!EMAIL.test(email) && { email: text.emailError }) };
     if (Object.keys(found).length) return setProblems(found);
+    // The box for the code opens at once. The email is sent meanwhile.
+    setValues({ ...values, code: '' });
+    setStep('code');
+    setSending(true);
     return run(async () => {
-      const { sendCode } = await import('./accountStore');
-      await sendCode(email);
-      setValues({ ...values, code: '' });
-      setStep('code');
+      try {
+        const { sendCode } = await import('./accountStore');
+        await sendCode(email);
+      } catch (error) {
+        if (EMAIL_REFUSED.includes(error.code)) setStep('start');
+        throw error;
+      } finally {
+        setSending(false);
+      }
     });
   };
-  const check = () => {
-    if (values.code.length !== 6) return setProblems({ code: text.codeError });
+  const check = (code = values.code) => {
+    if (code.length !== 6) return setProblems({ code: text.codeError });
     return run(async () => {
       const { checkCode } = await import('./accountStore');
-      await checkCode(email, values.code, isNew ? { name: values.name, mobile: values.mobile } : undefined);
+      await checkCode(email, code, isNew ? { name: values.name, mobile: values.mobile } : undefined);
     });
+  };
+  /** The sixth digit sends the code by itself. */
+  const typeCode = (event) => {
+    const code = event.target.value.replace(/\D/g, '');
+    setValues({ ...values, code });
+    if (code.length === 6 && code !== values.code && !busy) check(code);
   };
   const show = (next) => { next(); setProblems({}); };
 
   if (step === 'code') {
     return (
-      <form className="form" noValidate onSubmit={submit(check)}>
+      <form className="form" noValidate onSubmit={submit(() => check())}>
         <h2>{isNew ? text.create : text.signIn}</h2>
-        <p className="form-note" role="status">{fill(text.codeSent, { yourEmail: email })}</p>
-        <Field key="code" name="code" label={text.code} className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={values.code} onChange={(event) => setValues({ ...values, code: event.target.value.replace(/\D/g, '') })} problem={problems.code} />
+        <p className="form-note" role="status">{fill(sending ? text.sendingCode : text.codeSent, { yourEmail: email })}</p>
+        <Field key="code" name="code" label={text.code} className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={values.code} onChange={typeCode} problem={problems.code} />
         <FormProblem>{problems.form}</FormProblem>
         <button className="button" type="submit" disabled={busy}>{busy ? pages.forms.sending : text.checkCode}</button>
         <p className="form-links">

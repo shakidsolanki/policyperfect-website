@@ -80,6 +80,10 @@ export const currentValue = (id, saved) => {
   return structuredClone(originals[id]);
 };
 
+/** Every insurance under the name it has on the website now. */
+export const productsNow = (saved) => products.map(({ slug }) => ({ slug, name: currentValue(`product.${slug}`, saved).name }));
+export const insurerNames = (saved) => Object.values(currentValue('insurers', saved)).flat().map(({ name }) => name);
+
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export { fits };
 

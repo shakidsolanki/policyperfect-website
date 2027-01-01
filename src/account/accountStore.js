@@ -11,12 +11,16 @@ const PLACES = 60;
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === '1') connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 
+// Sent as plain text, so that the browser does not ask for permission first. That saves one trip.
 const ask = async (action, values) => {
-  const response = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...values }), signal: AbortSignal.timeout(30000) });
+  const response = await fetch(ACCOUNT_API, { method: 'POST', body: JSON.stringify({ action, ...values }), signal: AbortSignal.timeout(30000) });
   const answer = await response.json();
   if (!response.ok) throw Object.assign(new Error(`The server refused to ${action}`), { code: answer.problem });
   return answer;
 };
+
+/** Wakes the server while someone is still typing. Nothing depends on the answer. */
+export const wakeServer = () => { ask('ready').catch(() => {}); };
 
 export const sendCode = (email) => ask('send', { email });
 

@@ -283,6 +283,8 @@ export const pages = {
     createNote: 'We send a 6-digit code to your email. There is no password to remember.',
     signIn: 'Sign in',
     signInNote: 'We send a 6-digit code to the email of your account.',
+    opening: 'Opening your account',
+    sendingCode: 'Sending a code to {yourEmail}.',
     haveAccount: 'I already have an account',
     needAccount: 'Create a new account',
     email: 'Email address',

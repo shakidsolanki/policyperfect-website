@@ -97,14 +97,14 @@ const Shell = () => {
     <div className={['shell', small && 'shell-small', open && 'shell-open'].filter(Boolean).join(' ')}>
       <header className="phone-top">
         <button type="button" className="icon-button" aria-label="Open the menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></button>
-        <img src="/logo.png" alt="Policy Perfect Insurance" width="140" />
+        <img src="/logo.svg" alt="Policy Perfect Insurance" width="140" />
       </header>
       {open && <div className="side-shade" onClick={() => setOpen(false)} />}
       <aside className="side">
         <div className="side-top">
           <button type="button" className="icon-button side-switch" aria-label={small ? 'Open the menu' : 'Close the menu'} aria-expanded={!small} onClick={switchMenu}><Menu size={20} /></button>
           <button type="button" className="icon-button side-close" aria-label="Close the menu" onClick={() => setOpen(false)}><Menu size={22} /></button>
-          <img src="/logo.png" alt="Policy Perfect Insurance" width="150" />
+          <img src="/logo.svg" alt="Policy Perfect Insurance" width="150" />
         </div>
         <nav aria-label="Menu" onClick={() => setOpen(false)}>{links.map(linkTo)}</nav>
         <div className="side-end">

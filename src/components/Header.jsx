@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import Art from './Art';
-import Picture from './Picture';
+import Logo from './Logo';
 import { pages } from '../data/pages';
 import { groups, shownProducts } from '../data/products';
 import { ACCOUNT } from '../lib/accountLinks';
@@ -66,7 +66,7 @@ const Header = () => {
       <header className={scrolled ? 'header header-scrolled' : 'header'} ref={headerRef}>
         <div className="wrap header-bar">
           <Link to="/" className="logo" onClick={closeAll}>
-            <Picture src={site.logo} alt={`${site.name}, home`} width="190" height="42" />
+            <Logo alt={`${site.name}, home`} />
           </Link>
 
           <nav id="site-nav" className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main">

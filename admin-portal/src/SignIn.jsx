@@ -48,7 +48,7 @@ const SignIn = () => {
         <p>Enquiries, customers and every word on your website, in one place.</p>
       </div>
       <form onSubmit={submit}>
-        <img src="/logo.png" alt="Policy Perfect Insurance" width="196" />
+        <img src="/logo.svg" alt="Policy Perfect Insurance" width="196" />
         <h1>Welcome back</h1>
         <label className="field"><span>Email</span><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <div className="field">

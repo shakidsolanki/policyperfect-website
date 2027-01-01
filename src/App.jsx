@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -23,9 +23,12 @@ import { useReveal } from './lib/useReveal';
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation();
+  const openedOn = useRef(pathname);
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-    else window.scrollTo(0, 0);
+    // Someone who scrolls while the first page is still loading stays where they are.
+    else if (openedOn.current !== pathname) window.scrollTo({ top: 0, behavior: 'instant' });
+    openedOn.current = null;
   }, [pathname, hash]);
   useReveal(pathname);
   return null;

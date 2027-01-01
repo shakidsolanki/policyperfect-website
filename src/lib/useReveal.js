@@ -5,8 +5,8 @@ const TARGETS = [
   '.article h2', '.article h3', '.article li', '.kinds > div', '.table tr', '.faq details', '.contact-list > div',
   '.directory li', '.directory h2', '.catalogue h2', '.with-aside > aside', '.footer-grid > *',
 ].join(',');
-const STAGGER_MS = 70;
-const MAX_STEPS = 9;
+const STAGGER_MS = 40;
+const MAX_STEPS = 6;
 const DONE_MS = 1500;
 
 let firstPage = true;
@@ -17,7 +17,20 @@ export const useReveal = (pathname) => {
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     const timers = [];
+    // The first page is readable before this code runs. What a visitor already sees must not disappear again.
+    // The first report of the observer tells where everything is, without making the browser measure twice.
+    let sorting = firstPage;
+    firstPage = false;
     const observer = new IntersectionObserver((entries) => {
+      if (sorting) {
+        sorting = false;
+        const bottom = window.innerHeight;
+        entries.forEach(({ target, boundingClientRect }) => {
+          if (boundingClientRect.top < bottom) observer.unobserve(target);
+          else target.classList.add('reveal');
+        });
+        return;
+      }
       // Items already scrolled past count as seen, so jumping down a page never leaves gaps above.
       const seen = entries.filter(({ isIntersecting, boundingClientRect }) => isIntersecting || boundingClientRect.bottom < 0);
       seen.forEach(({ target }, index) => {
@@ -33,12 +46,9 @@ export const useReveal = (pathname) => {
       });
     }, { rootMargin: '0px 0px -7% 0px' });
 
-    // The first page is readable before this code runs. What a visitor already sees must not disappear again.
-    const alreadySeen = (element) => firstPage && element.getBoundingClientRect().top < window.innerHeight;
-    const targets = [...document.querySelectorAll(TARGETS)].filter((element) => !element.closest('.form, .header') && !alreadySeen(element));
-    firstPage = false;
+    const targets = [...document.querySelectorAll(TARGETS)].filter((element) => !element.closest('.form, .header'));
     targets.forEach((element) => {
-      element.classList.add('reveal');
+      if (!sorting) element.classList.add('reveal');
       observer.observe(element);
     });
     return () => {

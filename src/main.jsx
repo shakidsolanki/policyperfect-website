@@ -1,6 +1,5 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import '@fontsource-variable/libre-franklin';
-import '@fontsource-variable/anek-latin';
+import './fonts/fonts.css';
 import '@fontsource/kalam/400.css';
 import './index.css';
 import Site from './Site';

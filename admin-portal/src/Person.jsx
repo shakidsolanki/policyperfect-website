@@ -8,37 +8,40 @@ import { titleOf } from './lib/titles';
 import { useFilters } from './lib/useFilters';
 
 const Policy = ({ policy, person, search }) => {
-  const { id, product, holder, about, insurer, number, starts, expires, premium, agentMobile } = policy;
+  const { id, product, holder, about, insurer, number, expires, premium } = policy;
   const { status, tone } = stateOf(policy);
   const { pending } = moneyOf(policy);
-  const facts = [
-    ['Name', holder !== person.name && holder], ['For', about], ['Insurer', insurer], ['Policy number', number],
-    ['Starts on', formatDay(starts)], ['Ends on', formatDay(expires)], ['Premium', premium], ['Still to receive', pending > 0 && rupees(pending)], ['Agent', agentMobile],
-  ].filter(([, value]) => value);
   return (
     <li>
       <Link className="paper" to={{ pathname: `/policies/${id}`, search }}>
-        <span className="list-line"><strong>{product || titleOf(policy)}</strong>{status && <b className={`status status-${tone}`}>{status}</b>}</span>
-        <span className="muted">{expiryText(policy)}</span>
-        <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <span className="paper-top"><strong>{product || titleOf(policy)}</strong>{status && <b className={`status status-${tone}`}>{status}</b>}</span>
+        {(about || holder !== person.name) && <span>{[about, holder !== person.name && holder].filter(Boolean).join(', ')}</span>}
+        <span className="muted">{[insurer, number].filter(Boolean).join(', ')}</span>
+        <span className="paper-end"><span>{expires ? `Ends ${formatDay(expires)}` : expiryText(policy)}</span>{pending > 0 ? <b className="problem">{rupees(pending)} to collect</b> : premium && <span className="muted">Premium {premium}</span>}</span>
       </Link>
     </li>
   );
 };
 
-const More = ({ title, items }) => items.length > 0 && (
-  <>
+const Linked = ({ title, items }) => items.length > 0 && (
+  <section>
     <h3>{title}</h3>
     <ul className="steps">{items.map(({ id, to, name, text, time }) => <li key={id}><div><Link to={to}><strong>{name}</strong></Link>{text && <p>{text}</p>}</div><time>{time}</time></li>)}</ul>
-  </>
+  </section>
 );
+
+const loginText = (account) => {
+  if (!account) return 'No website login yet';
+  return { linked: 'Has a website login', waiting: 'Asked for a website login', refused: 'Website login not approved' }[account.status];
+};
 
 /** Everything the office has of one customer. */
 const Person = ({ person }) => {
-  const { claims, enquiries, support, hidden } = useOutletContext();
+  const { claims, enquiries, support, accounts, hidden } = useOutletContext();
   const [, , search] = useFilters();
-  const { name, mobile, email, account, policies } = person;
+  const { name, mobile, email, policies } = person;
   const isTheirs = (item) => mobile && item.mobile === mobile;
+  const account = person.account ?? accounts?.find(isTheirs);
   const shown = policies.filter(({ id }) => !hidden.has(id));
   const putAway = policies.filter(({ id }) => hidden.has(id));
   const pending = policies.reduce((sum, policy) => sum + (moneyOf(policy).pending || 0), 0);
@@ -47,24 +50,34 @@ const Person = ({ person }) => {
 
   return (
     <div className="record">
-      <h2>{name}</h2>
-      <p className="muted">{[email, account ? 'Has an account on the website' : 'No account on the website yet'].filter(Boolean).join('. ')}</p>
-      <div className="row">
-        {mobile && <a className="button button-plain" href={`tel:+91${mobile}`}><Phone size={18} aria-hidden="true" />{mobile}</a>}
-        {mobile && <a className="button button-plain" href={`https://wa.me/91${mobile}?text=${encodeURIComponent(`Hello ${name}, `)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>}
-        <Link className="button" to={{ pathname: '/policies/new', search }} state={{ holder: name, mobile, email }}><Plus size={18} aria-hidden="true" />Add policy</Link>
+      <div className="person-top">
+        <div>
+          <h2>{name}</h2>
+          <p className="muted">{email && `${email}, `}{account ? <Link to={`/customers/${account.id}`}>{loginText(account)}</Link> : loginText()}</p>
+        </div>
+        <dl className="totals">
+          <div><dt>Next renewal</dt><dd>{expiryText(mostUrgent(policies))}</dd></div>
+          {pending > 0 && <div><dt>To collect</dt><dd>{rupees(pending)}</dd></div>}
+        </dl>
       </div>
-      <dl className="totals">
-        <div><dt>{policies.length === 1 ? 'Policy' : 'Policies'}</dt><dd>{policies.length}</dd></div>
-        <div><dt>First to look at</dt><dd>{expiryText(mostUrgent(policies))}</dd></div>
-        {pending > 0 && <div><dt>Still to receive</dt><dd>{rupees(pending)}</dd></div>}
-      </dl>
+      {mobile && (
+        <div className="row">
+          <a className="button" href={`tel:+91${mobile}`}><Phone size={18} aria-hidden="true" />{mobile}</a>
+          <a className="button button-plain" href={`https://wa.me/91${mobile}?text=${encodeURIComponent(`Hello ${name}, `)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
+        </div>
+      )}
 
-      {shown.length > 0 && <><h3>Policies</h3>{list(shown)}</>}
+      <div className="section-top">
+        <h3>{shown.length === 1 ? '1 policy' : `${shown.length} policies`}</h3>
+        <Link className="link" to={{ pathname: '/policies/new', search }} state={{ holder: name, mobile, email }}><Plus size={18} aria-hidden="true" />Add a policy</Link>
+      </div>
+      {shown.length > 0 && list(shown)}
       {putAway.length > 0 && <details className="put-away"><summary>Hidden policies ({putAway.length})</summary>{list(putAway)}</details>}
-      <More title="Claims" items={(claims ?? []).filter(isTheirs).map((claim) => ({ id: claim.id, to: `/claims/${claim.id}`, name: claim.title, text: stageOf(claim), time: formatDate(claim.updatedAt) }))} />
-      <More title="Enquiries" items={leads(enquiries, '/enquiries')} />
-      <More title="Support" items={leads(support, '/support')} />
+      <div className="linked">
+        <Linked title="Claims" items={(claims ?? []).filter(isTheirs).map((claim) => ({ id: claim.id, to: `/claims/${claim.id}`, name: claim.title, text: stageOf(claim), time: formatDate(claim.updatedAt) }))} />
+        <Linked title="Enquiries" items={leads(enquiries, '/enquiries')} />
+        <Linked title="Support" items={leads(support, '/support')} />
+      </div>
     </div>
   );
 };

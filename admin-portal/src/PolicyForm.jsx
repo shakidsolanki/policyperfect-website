@@ -143,7 +143,7 @@ const PolicyForm = ({ policy, onSaved }) => {
   const filePart = (
     <>
       <label className="field"><span>{policy?.file ? 'Replace the file' : 'Policy file, PDF or photo up to 4 MB'}</span><input type="file" name="file" accept={FILE_TYPES.join(',')} onChange={choose} aria-invalid={Boolean(problems.file)} />{problems.file && <p className="problem">{problems.file}</p>}</label>
-      <p className="muted record-tip" role="status">{readingText(reading) || (!policy && 'Start here. The PDF from the insurer fills the boxes below by itself.')}</p>
+      <p className="muted record-tip" role="status">{readingText(reading) || (!policy && 'Start with the PDF. We read it and fill in the form for you.')}</p>
     </>
   );
 
@@ -153,13 +153,13 @@ const PolicyForm = ({ policy, onSaved }) => {
   const { pending, left } = moneyOf({ premium: values.premium, money: values });
   const reminder = policy && `${hello}, your ${product}${policy.about ? ` for ${policy.about}` : ''} ${isExpired(policy) ? 'expired' : 'expires'} on ${formatDay(policy.expires)}. Shall we send you the renewal quotes? Policy Perfect Insurance`;
   const greeting = policy && `${hello}, this is Policy Perfect Insurance about your ${product}.`;
-  const message = { saving: 'Saving', saved: 'Saved', failed: 'Not saved. Check your internet and try again.', 'no-file': 'The file could not be opened. Try again.' }[state];
+  const message = { saving: 'Saving', saved: 'Saved', failed: "Couldn't save. Check your internet and try again.", 'no-file': "Couldn't open the file. Try once more." }[state];
 
   return (
     <form className="record" ref={formRef} noValidate onChange={(event) => byHand.current.add(event.target.name)} onSubmit={(event) => { event.preventDefault(); save(status === 'waiting' ? 'active' : status); }}>
       <h2>{policy ? titleOf(policy) : 'Add a policy'}</h2>
-      {!policy && <p className="muted">Fill in only what you have. Every box can stay empty.</p>}
-      {policy && <p className="muted">{expiryText(policy)}{policy.requestedBy && `. Sent by ${withoutCountryCode(policy.requestedBy)}`}</p>}
+      {!policy && <p className="muted">Fill in what you have now. You can add the rest later.</p>}
+      {policy && <p className="muted">{[policy.product, policy.about, expiryText(policy)].filter(Boolean).join(', ')}{policy.requestedBy && `. Sent by ${withoutCountryCode(policy.requestedBy)} from the website`}</p>}
       {policy && (
         <div className="row">
           {policy.mobile && <a className="button button-plain" href={`tel:+91${policy.mobile}`}><Phone size={18} aria-hidden="true" />{policy.mobile}</a>}
@@ -173,10 +173,10 @@ const PolicyForm = ({ policy, onSaved }) => {
       <div className="record-grid">
         {input('mobile', 'Mobile number', { type: 'tel', maxLength: 16 })}
         {input('holder', 'Name on the policy', { maxLength: 80 })}
-        {input('email', 'Email, for sign-in and reminders', { type: 'email', maxLength: 120 })}
-        {input('agentMobile', 'Agent mobile, sees this policy too', { type: 'tel', maxLength: 16 })}
+        {input('email', 'Email', { type: 'email', maxLength: 120 })}
+        {input('agentMobile', 'Agent mobile (they can see it too)', { type: 'tel', maxLength: 16 })}
       </div>
-      <p className="muted record-tip">With a mobile number the customer can open this policy in their account.</p>
+      <p className="muted record-tip">Add the mobile number and your customer can see this policy on the website. Renewal reminders go to the email.</p>
       <h3>Policy</h3>
       <div className="record-grid">
         {input('product', 'Insurance', { groups: unknown ? [...categories, ['Saved as', [values.product]]] : categories })}
@@ -191,33 +191,33 @@ const PolicyForm = ({ policy, onSaved }) => {
         {input('period', 'Period', { options: PERIODS })}
         {input('expires', 'Expires on', { type: 'date' })}
       </div>
-      <p className="muted record-tip">The end date fills itself from the start date and period. You can still change it. Without an end date there is no renewal reminder.</p>
+      <p className="muted record-tip">Pick the start date and we work out the end date. You can change it. Reminders need an end date.</p>
       <h3>{policy ? 'File and note' : 'Note'}</h3>
       {policy && filePart}
       {input('note', 'Note for the customer', { long: true, maxLength: 500 })}
 
       <details className="money" ref={moneyRef} open={moneyAtStart}>
-        <summary>Payment and cashback <span>only you see this</span></summary>
+        <summary>Payment and cashback <span>only you can see this</span></summary>
         <div className="record-grid">
-          {input('received', 'Received from the customer', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
-          {input('paidBy', 'Paid by', { options: [['', 'Not written'], ...PAID_BY] })}
+          {input('received', 'Received from customer', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
+          {input('paidBy', 'Paid by', { options: [['', 'Not set'], ...PAID_BY] })}
           {input('commission', 'Your commission', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
           {input('cashback', 'Cashback given', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
         </div>
         {(pending !== null || left !== null) && !Number.isNaN(pending ?? 0) && !Number.isNaN(left ?? 0) && (
           <dl className="money-sum">
-            {pending !== null && <div><dt>Still to receive</dt><dd className={pending > 0 ? 'problem' : 'good'}>{rupees(pending)}</dd></div>}
+            {pending !== null && <div><dt>Still to collect</dt><dd className={pending > 0 ? 'problem' : 'good'}>{rupees(pending)}</dd></div>}
             {left !== null && <div><dt>Left after cashback</dt><dd>{rupees(left)}</dd></div>}
           </dl>
         )}
         {input('privateNote', 'Private note', { long: true, maxLength: 1000 })}
       </details>
-      {status !== 'active' && input('reason', 'Reason, if you do not accept it', { long: true, maxLength: 300 })}
+      {status !== 'active' && input('reason', 'If you don\'t approve it, tell them why', { long: true, maxLength: 300 })}
 
-      <div className="row record-end">
+      <div className="save-bar">
         <button type="submit" className="button" disabled={state === 'saving'}>{status === 'waiting' ? 'Approve' : policy ? 'Save' : 'Add policy'}</button>
-        {status === 'waiting' && <button type="button" className="button button-plain" onClick={() => save('rejected')} disabled={state === 'saving'}>Do not accept</button>}
-        {status === 'rejected' && <button type="button" className="button button-plain" onClick={() => save('active')} disabled={state === 'saving'}>Approve after all</button>}
+        {status === 'waiting' && <button type="button" className="button button-plain" onClick={() => save('rejected')} disabled={state === 'saving'}>Don't approve</button>}
+        {status === 'rejected' && <button type="button" className="button button-plain" onClick={() => save('active')} disabled={state === 'saving'}>Approve</button>}
         <p role="status" className={['failed', 'no-file'].includes(state) ? 'problem' : 'good'}>{message}</p>
       </div>
     </form>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
+import Ask from './Ask';
 import Input from './Input';
 import { formatDate } from './lib/leads';
 import { store } from './lib/store';
@@ -28,12 +29,12 @@ const Key = ({ open }) => {
   return (
     <details className="card vehicle-key" open={open}>
       <summary>API key</summary>
-      <p className="muted">Paste the key from your apitxt.com account. It is kept on the server and never shown again, so a new key replaces the old one.</p>
+      <p className="muted">Paste the key from your apitxt.com account. A new key replaces the old one. For safety we never show it again.</p>
       <form className="vehicle-search" onSubmit={save}>
         <Input label="New key" type="password" name="key" autoComplete="off" value={key} onChange={(value) => { setKey(value); setState(''); }} />
         <button className="button button-plain" disabled={state === 'saving'}>Save key</button>
       </form>
-      <p role="status" className={state === 'failed' ? 'problem' : 'good'}>{{ saving: 'Saving', saved: 'Key saved. You can search now.', failed: 'The key was not saved. Copy it again and retry.' }[state]}</p>
+      <p role="status" className={state === 'failed' ? 'problem' : 'good'}>{{ saving: 'Saving', saved: 'Key saved. You can search now.', failed: "Couldn't save the key. Copy it again and try once more." }[state]}</p>
     </details>
   );
 };
@@ -63,8 +64,8 @@ const Vehicle = ({ search, policies, busy, onFresh, onForget }) => {
         </div>
         <button type="button" className="button" onClick={download} disabled={state === 'making'}><Download size={18} aria-hidden="true" />{state === 'making' ? 'Making PDF' : 'Download PDF'}</button>
       </div>
-      {state === 'failed' && <p role="alert" className="problem">The PDF was not made. Check your internet and try again.</p>}
-      {own.map((policy) => <p key={policy.id}><Link to={`/policies/${policy.id}`}>Policy of {policy.holder} in your list</Link>, mobile <a href={`tel:+91${policy.mobile}`}>{policy.mobile}</a></p>)}
+      {state === 'failed' && <p role="alert" className="problem">Couldn't make the PDF. Check your internet and try again.</p>}
+      {own.map((policy) => <p key={policy.id}><Link to={`/policies/${policy.id}`}>Policy of {policy.holder}</Link>, <a href={`tel:+91${policy.mobile}`}>{policy.mobile}</a></p>)}
       <div className="vehicle-groups">
         {vehicleGroups(vehicle).map(([title, rows]) => (
           <div key={title}>
@@ -74,8 +75,8 @@ const Vehicle = ({ search, policies, busy, onFresh, onForget }) => {
         ))}
       </div>
       <div className="row record-end">
-        <button type="button" className="button button-plain" onClick={onFresh} disabled={busy}>Get new details, 1 credit</button>
-        <button type="button" className="link danger" onClick={onForget}>Delete from history</button>
+        <button type="button" className="button button-plain" onClick={onFresh} disabled={busy}>Search again (1 credit)</button>
+        <button type="button" className="link danger" onClick={onForget}>Remove from past searches</button>
       </div>
       <div className="vehicle-notice">{VEHICLE_NOTICE.map((text) => <p key={text}>{text}</p>)}</div>
     </section>
@@ -84,10 +85,10 @@ const Vehicle = ({ search, policies, busy, onFresh, onForget }) => {
 
 const History = ({ searches, failed, openPlate, onOpen }) => (
   <section className="card vehicle-history">
-    <h2>Search history</h2>
-    {failed && <p role="alert" className="problem">The history could not be loaded. Check your internet and reload the page.</p>}
+    <h2>Past searches</h2>
+    {failed && <p role="alert" className="problem">Couldn't load your past searches. Check your internet and reload.</p>}
     {!searches && !failed && <p className="muted" role="status">Loading</p>}
-    {searches?.length === 0 && <p className="muted">No vehicle was searched yet.</p>}
+    {searches?.length === 0 && <p className="muted">Vehicles you search will be listed here.</p>}
     <ul>
       {searches?.map((search) => {
         const [name, insured] = vehicleSummary(search.vehicle);
@@ -110,6 +111,7 @@ const Vehicles = () => {
   const [result, setResult] = useState({});
   const [searches, setSearches] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState(null);
 
   useEffect(() => {
     store.vehicleHistory().then(setSearches, (error) => { console.error('The history could not be loaded:', error); setFailed(true); });
@@ -141,7 +143,7 @@ const Vehicles = () => {
   };
 
   const forget = async (plate) => {
-    if (!window.confirm(`Delete ${plate} from the history? A new search costs a credit.`)) return;
+    setAsking(null);
     try {
       await store.forgetVehicle(plate);
       setSearches((now) => now?.filter((item) => item.plate !== plate));
@@ -162,9 +164,10 @@ const Vehicles = () => {
         <button className="button" disabled={searching}>{searching ? 'Searching' : 'Search'}</button>
       </form>
       <p className="sr-only" role="status">{searching ? 'Searching' : search && `Details of ${search.plate} are shown`}</p>
-      {search && <Vehicle key={search.plate} search={search} policies={policies ?? []} busy={searching} onFresh={() => find(search.plate, true)} onForget={() => forget(search.plate)} />}
+      {search && <Vehicle key={search.plate} search={search} policies={policies ?? []} busy={searching} onFresh={() => find(search.plate, true)} onForget={() => setAsking(search.plate)} />}
       <History searches={searches} failed={failed} openPlate={search?.plate} onOpen={open} />
       <Key key={String(keyProblem)} open={keyProblem} />
+      {asking && <Ask question={`Remove ${asking} from past searches?`} note="Searching it again costs 1 credit." yes="Remove" onYes={() => forget(asking)} onNo={() => setAsking(null)} />}
     </>
   );
 };

@@ -14,7 +14,7 @@ const change = (now, before) => {
 
 const Overview = () => {
   const { enquiries: leads, support, policies, claims, accounts, hidden } = useOutletContext();
-  if (!leads) return <p className="empty" role="status">Loading enquiries</p>;
+  if (!leads) return <p className="empty" role="status">Loading</p>;
 
   const shown = (items) => (items ?? []).filter(({ id }) => !hidden.has(id));
   const toCheck = shown(policies).filter(({ status }) => status === 'waiting').length;
@@ -25,11 +25,11 @@ const Overview = () => {
   const openSupport = shown(support).filter(({ status }) => status !== 'Solved').length;
   const tiles = [
     ['New enquiries', waiting.length, '/enquiries?show=New'],
-    ['Support to answer', openSupport, '/support'],
-    ['Renewals in 60 days', due.length, '/policies?show=Due+in+60+days'],
+    ['Need help', openSupport, '/support'],
+    ['Renewals coming up', due.length, '/policies?show=Due+in+60+days'],
     ['Policies to check', toCheck, '/policies?show=To+check'],
-    ['Customers to check', newAccounts, '/customers?show=To+check'],
-    ['Open claims', openClaims, '/claims'],
+    ['Logins to approve', newAccounts, '/customers?show=To+check'],
+    ['Claims running', openClaims, '/claims'],
   ];
   const since = monthStart(0);
   const today = new Date();
@@ -59,8 +59,8 @@ const Overview = () => {
 
       <div className="overview">
         <section className="card waiting">
-          <div className="card-top"><h2>{waiting.length ? `${waiting.length} waiting for a call` : 'Nobody is waiting for a call'}</h2>{waiting.length > 0 && <Link to="/enquiries?show=New">See all</Link>}</div>
-          {waiting.length === 0 && <p className="empty">New enquiries from the website appear here.</p>}
+          <div className="card-top"><h2>{waiting.length ? `${waiting.length} to call back` : 'No one to call back'}</h2>{waiting.length > 0 && <Link to="/enquiries?show=New">See all</Link>}</div>
+          {waiting.length === 0 && <p className="empty">When someone fills a form on the website, you'll see them here.</p>}
           <ul>
             {waiting.slice(0, WAITING_SHOWN).map((lead) => (
               <li key={lead.id}>
@@ -73,7 +73,7 @@ const Overview = () => {
         </section>
 
         <section className="card waiting">
-          <div className="card-top"><h2>{due.length ? `${due.length} renewals in 60 days` : 'No renewals in 60 days'}</h2>{due.length > 0 && <Link to="/policies?show=Due+in+60+days">See all</Link>}</div>
+          <div className="card-top"><h2>{due.length ? due.length === 1 ? '1 renewal coming up' : `${due.length} renewals coming up` : 'No renewals coming up'}</h2>{due.length > 0 && <Link to="/policies?show=Due+in+60+days">See all</Link>}</div>
           <ul>
             {due.slice(0, WAITING_SHOWN).map((policy) => (
               <li key={policy.id}>
@@ -83,14 +83,14 @@ const Overview = () => {
               </li>
             ))}
           </ul>
-          {due.length === 0 && <p className="empty">Policies that end soon appear here.</p>}
+          {due.length === 0 && <p className="empty">Nothing ends in the next 60 days.</p>}
         </section>
 
         <section className="card figures" aria-label="This month">
           <dl>
             <div><dt>Enquiries this month</dt><dd>{inMonth.length}<span>{change(inMonth.length, before.length)}</span></dd></div>
-            <div><dt>Policies won this month</dt><dd>{won(inMonth)}<span>{change(won(inMonth), won(before))}</span></dd></div>
-            <div><dt>Quote given, no answer yet</dt><dd>{quoted}<span><Link to="/enquiries?show=Quoted">Call them again</Link></span></dd></div>
+            <div><dt>Won this month</dt><dd>{won(inMonth)}<span>{change(won(inMonth), won(before))}</span></dd></div>
+            <div><dt>Quoted, no reply yet</dt><dd>{quoted}<span><Link to="/enquiries?show=Quoted">Follow up</Link></span></dd></div>
           </dl>
         </section>
 

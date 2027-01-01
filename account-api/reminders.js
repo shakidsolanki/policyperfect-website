@@ -96,6 +96,17 @@ const removeOld = async (now) => {
   }
 };
 
+/** What the office deleted more than 30 days ago. The file of a policy lies in parts under it. */
+const emptyBin = async (now) => {
+  const old = await db.collection('bin').where('until', '<', now).limit(200).get();
+  for (const item of old.docs) {
+    const batch = db.batch();
+    (await item.ref.collection('parts').listDocuments()).forEach((part) => batch.delete(part));
+    batch.delete(item.ref);
+    await batch.commit();
+  }
+};
+
 export const sendReminders = async (now = Date.now()) => {
   const mails = await collect(dayInIndia(now));
   const count = { sent: 0, failed: 0 };
@@ -122,5 +133,6 @@ export const sendReminders = async (now = Date.now()) => {
     }
   }
   await removeOld(now);
+  await emptyBin(now);
   return count;
 };

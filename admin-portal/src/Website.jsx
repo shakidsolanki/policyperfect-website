@@ -14,18 +14,18 @@ const Website = () => {
   return (
     <>
       <header className="page-top"><h1>Website</h1></header>
-      {contentFailed && <p className="notice" role="alert">Saved changes could not be loaded. The new database rules may not be published yet.</p>}
+      {contentFailed && <p className="notice" role="alert">Couldn't load your saved changes. Check your internet and reload.</p>}
       <input type="search" className="find" placeholder="Type any words you see on the website to change them" aria-label="Find a text on the website" value={query} onChange={(event) => setQuery(event.target.value)} />
 
       {query.trim().length > 1 ? (
         <section className="card">
-          <h2>{found.length ? `${found.length} ${found.length === 1 ? 'place' : 'places'}` : 'No text on the website has these words'}</h2>
+          <h2>{found.length ? `${found.length} ${found.length === 1 ? 'place' : 'places'}` : "Couldn't find these words on the website"}</h2>
           <ul className="rows">
             {found.slice(0, SHOWN).map(({ id, path, text }) => (
               <li key={`${id}.${path}`}><Link to={`/website/${id}?at=${encodeURIComponent(path)}`}><strong>{describe(id).title}</strong><span>{text.length > 150 ? `${text.slice(0, 150)}…` : text}</span></Link></li>
             ))}
           </ul>
-          {found.length > SHOWN && <p className="muted">Type more words to see fewer places.</p>}
+          {found.length > SHOWN && <p className="muted">Type a few more words to narrow it down.</p>}
         </section>
       ) : AREAS.map(({ title, text, ids }) => (
         <section className="card area" key={title}>

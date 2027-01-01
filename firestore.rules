@@ -40,7 +40,8 @@ service cloud.firestore {
     // Visitors may add a lead. Only an admin may see, change or delete one.
     match /policy_leads/{id} {
       allow create: if isNewLead(request.resource.data);
-      allow read, update, delete: if isAdmin();
+      // The office creates one only when it puts a deleted one back.
+      allow create, read, update, delete: if isAdmin();
     }
 
     // Texts changed in the admin panel. Anyone may read them, because they are the website.
@@ -70,6 +71,10 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list, delete: if isAdmin();
       allow get: if isAdmin();
+      // Only for putting a deleted account back. The function makes the new ones.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'name', 'mobile', 'status', 'reminders', 'reminderDays', 'createdAt', 'updatedAt'])
+        && request.resource.data.status in ['waiting', 'linked', 'refused'];
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['waiting', 'linked', 'refused'];
@@ -170,6 +175,14 @@ service cloud.firestore {
     // Choices of the office: where enquiries are emailed to, and what is hidden in the lists.
     match /office_settings/{id} {
       allow read, write: if isAdmin();
+    }
+
+    // What the office deleted, kept for 30 days so that it can be put back.
+    match /bin/{id} {
+      allow read, write: if isAdmin();
+      match /parts/{part} {
+        allow read, write: if isAdmin();
+      }
     }
 
     // Everything else stays closed.

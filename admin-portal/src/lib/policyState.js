@@ -10,12 +10,12 @@ export const POLICY_TABS = {
   'Due in 60 days': (policy) => isActive(policy) && isDue(policy),
   Expired: (policy) => isActive(policy) && isExpired(policy),
   'Money pending': isPending,
-  'Not accepted': ({ status }) => status === 'rejected',
+  'Not approved': ({ status }) => status === 'rejected',
 };
 
 export const stateOf = (policy) => {
   if (policy.status === 'waiting') return { status: 'To check', tone: 'new' };
-  if (policy.status === 'rejected') return { status: 'Not accepted', tone: 'off' };
+  if (policy.status === 'rejected') return { status: 'Not approved', tone: 'off' };
   if (policy.renewed) return { status: 'Renewed', tone: 'good' };
   if (isExpired(policy)) return { status: 'Expired', tone: 'bad' };
   return isDue(policy) ? { status: 'Renew soon', tone: 'new' } : {};

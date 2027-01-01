@@ -25,7 +25,7 @@ export const moneyOf = ({ premium, money }) => {
 };
 export const isPending = (policy) => moneyOf(policy).pending > 0;
 
-const LABELS = { premium: 'Premium', received: 'Received', pending: 'Still to receive', commission: 'Commission', cashback: 'Cashback given', left: 'Left after cashback' };
+const LABELS = { premium: 'Premium', received: 'Received', pending: 'Still to collect', commission: 'Commission', cashback: 'Cashback given', left: 'Left after cashback' };
 
 /** The sums of some policies as [label, amount]. */
 export const sumsOf = (policies) => {

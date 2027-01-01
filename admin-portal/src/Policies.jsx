@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Download, IndianRupee, Plus } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
-import { downloadPolicies, expiryText, nextFirst } from '../../src/lib/policies.js';
+import { downloadPolicies, expiryText, nextFirst, productOf } from '../../src/lib/policies.js';
 import { byCategory, categoryOf } from '../../src/lib/policyForm.js';
 import PolicyForm from './PolicyForm';
 import Person from './Person';
@@ -10,19 +10,17 @@ import { peopleOf, personId } from './lib/people';
 import { POLICY_TABS, mostUrgent, stateOf } from './lib/policyState';
 import { POLICY_PERIODS, moneyColumns, rupees, startedIn, sumsOf } from './lib/money';
 import { productsNow } from './lib/site';
-import { store } from './lib/store';
 import { titleOf } from './lib/titles';
 import { useFilters } from './lib/useFilters';
 
 const ALL = 'all';
-const DELETED = 'deleted for you and the customer. This cannot be undone.';
 
 const Sums = ({ policies }) => (
-  <details className="card sums">
-    <summary>Accounts of {policies.length === 1 ? 'this policy' : `these ${policies.length} policies`}</summary>
+  <section className="card sums" id="sums">
+    <h2>{policies.length === 1 ? 'Money from 1 policy' : `Money from ${policies.length} policies`}</h2>
     <dl>{sumsOf(policies).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{rupees(amount)}</dd></div>)}</dl>
-    <p className="muted">Counts the policies in the list below. Choose a tab, a category or a period to change it. Only you see this.</p>
-  </details>
+    <p className="muted">This counts what's in the list below, so filter the list to see one month or one kind. Only you can see it.</p>
+  </section>
 );
 
 const wordsOf = (policy) => [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about, policy.money?.privateNote];
@@ -33,6 +31,7 @@ const Policies = () => {
   const { policies, accounts, saved, hidden } = useOutletContext();
   const [filter, setFilter] = useFilters();
   const [excel, setExcel] = useState('');
+  const [showSums, setShowSums] = useState(false);
 
   const isAll = filter('view') === ALL;
   const category = filter('category');
@@ -65,16 +64,16 @@ const Policies = () => {
   };
 
   const actOnPolicy = (policy) => ({
-    noun: 'policy', name: titleOf(policy), ids: [policy.id], isHidden: hidden.has(policy.id),
-    note: `The policy, its file and its accounts are ${DELETED}`,
-    remove: () => store.deletePolicy(policy),
+    kind: 'policies', ids: [policy.id], name: titleOf(policy), isHidden: hidden.has(policy.id),
+    question: `Delete this policy of ${titleOf(policy)}?`,
+    note: `${[productOf(policy), policy.about].filter(Boolean).join(', ')}. The customer won't see it any more.`,
   });
   const actOnPerson = ({ id, name, isHidden }) => {
     const all = people.find((person) => person.id === id)?.policies ?? [];
     return {
-      noun: 'customer', name, ids: all.map((policy) => policy.id), isHidden: isHidden ?? all.every((policy) => hidden.has(policy.id)),
-      note: all.length === 1 ? `Their policy, its file and its accounts are ${DELETED}` : `All ${all.length} policies of this customer, with their files and accounts, are ${DELETED}`,
-      remove: () => Promise.all(all.map((policy) => store.deletePolicy(policy))),
+      kind: 'policies', ids: all.map((policy) => policy.id), name, isHidden: isHidden ?? all.every((policy) => hidden.has(policy.id)),
+      question: `Delete ${name}?`,
+      note: `${all.length === 1 ? 'Their policy goes too' : `All ${all.length} of their policies go too`}, and they won't see ${all.length === 1 ? 'it' : 'them'} on the website any more.`,
     };
   };
   /** The address has a customer or one of their policies. */
@@ -83,7 +82,7 @@ const Policies = () => {
     const person = people.find((item) => item.id === (policy ? personId(policy) : id));
     if (!policy || !person) return { item: person };
     const isLast = person.policies.length === 1;
-    return { item: person, policy, act: { ...actOnPolicy(policy), hiddenText: isLast ? undefined : 'Policy hidden. It is at the end of the page of this customer.', back: { id: person.id, text: `Back to ${person.name}` } } };
+    return { item: person, policy, act: { ...actOnPolicy(policy), hiddenText: isLast ? undefined : 'Policy hidden. You can still open it at the bottom of this page.', back: isLast ? undefined : { id: person.id, name: person.name } } };
   };
 
   const views = (
@@ -99,7 +98,7 @@ const Policies = () => {
     searchIn: (person) => [person.name, person.email, ...person.policies.flatMap(wordsOf)],
     row: ({ name, mobile, policies: theirs }) => {
       const first = mostUrgent(theirs);
-      return { name, time: expiryText(first), line: <>{countText(theirs.length)}{mobile && <span className="wide-only">, {mobile}</span>}</>, ...stateOf(first) };
+      return { name, mobile, time: expiryText(first), line: [countText(theirs.length), first.product].filter(Boolean).join(', '), ...stateOf(first) };
     },
     isHidden: (person) => person.isHidden,
     actOn: actOnPerson,
@@ -111,7 +110,7 @@ const Policies = () => {
     items,
     tabs: POLICY_TABS,
     searchIn: wordsOf,
-    row: (policy) => ({ name: titleOf(policy), time: expiryText(policy), line: [policy.product, policy.holder && policy.about].filter(Boolean).join(', '), ...stateOf(policy) }),
+    row: (policy) => ({ name: titleOf(policy), mobile: policy.mobile, time: expiryText(policy), line: [policy.product, policy.holder && policy.about].filter(Boolean).join(', '), ...stateOf(policy) }),
     actOn: actOnPolicy,
   };
 
@@ -123,17 +122,18 @@ const Policies = () => {
       path="/policies"
       views={views}
       placeholder="Name, number, vehicle or insurer"
-      emptyText="No policies yet. Add one, and the customer can download it from their account."
+      emptyText="No policies yet. Add the first one, and your customer can download it from the website."
       buttons={(visible, go, tab) => (
         <>
-          <button type="button" className="button button-plain" onClick={() => download(policiesIn(visible, tab))} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making the file' : 'Excel'}</button>
+          <button type="button" className="button button-plain" aria-expanded={showSums} aria-controls="sums" onClick={() => setShowSums(!showSums)} disabled={!visible.length}><IndianRupee size={17} aria-hidden="true" />Money</button>
+          <button type="button" className="button button-plain" onClick={() => download(policiesIn(visible, tab))} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making it' : 'Excel'}</button>
           <button type="button" className="button" onClick={() => go('new')}><Plus size={18} aria-hidden="true" />Add policy</button>
         </>
       )}
       above={(visible, tab) => (
         <>
-          {excel === 'failed' && <p role="alert" className="notice">The Excel file could not be made. Try again.</p>}
-          {visible.length > 0 && <Sums policies={policiesIn(visible, tab)} />}
+          {excel === 'failed' && <p role="alert" className="notice">Couldn't make the Excel file. Try once more.</p>}
+          {showSums && visible.length > 0 && <Sums policies={policiesIn(visible, tab)} />}
         </>
       )}
       filters={(

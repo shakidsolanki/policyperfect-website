@@ -3,10 +3,10 @@ import { Eye, EyeOff } from 'lucide-react';
 import { store } from './lib/store';
 
 const messageFor = (code) => {
-  if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a few minutes and try again.';
+  if (code === 'auth/too-many-requests') return 'Too many tries. Wait a few minutes and try again.';
   if (code === 'auth/network-request-failed') return 'No internet connection.';
   if (code === 'auth/operation-not-allowed') return 'Email sign-in is not turned on in Firebase.';
-  return 'The email or password is not correct.';
+  return "That email or password isn't right.";
 };
 
 const SignIn = () => {
@@ -30,7 +30,7 @@ const SignIn = () => {
 
   const reset = async () => {
     if (!email.trim()) {
-      setMessage({ text: 'Write your email first, then choose forgot password.', bad: true });
+      setMessage({ text: 'Type your email first, then tap Forgot password.', bad: true });
       return;
     }
     try {
@@ -38,7 +38,7 @@ const SignIn = () => {
     } catch (error) {
       console.error('Password reset failed:', error);
     }
-    setMessage({ text: 'If this email has an account, a link to set a new password is on its way.' });
+    setMessage({ text: 'Check your inbox for a link to set a new password.' });
   };
 
   return (
@@ -49,7 +49,7 @@ const SignIn = () => {
       </div>
       <form onSubmit={submit}>
         <img src="/logo.png" alt="Policy Perfect Insurance" width="196" />
-        <h1>Sign in to your office</h1>
+        <h1>Welcome back</h1>
         <label className="field"><span>Email</span><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <div className="field">
           <label htmlFor="password">Password</label>

@@ -6,7 +6,7 @@ import { findProblems, prepare } from './lib/fields';
 import { SITE, changesOf, currentValue, describe, originals, same, tabsOf } from './lib/site';
 import { store } from './lib/store';
 
-const LEAVE = 'Your changes are not saved. Leave without saving?';
+const LEAVE = "You haven't saved your changes. Leave anyway?";
 
 const EditorForm = ({ id, saved, contentFailed }) => {
   const [stored, setStored] = useState(() => currentValue(id, saved));
@@ -67,12 +67,12 @@ const EditorForm = ({ id, saved, contentFailed }) => {
 
   const edit = (next) => { setDraft(next); setState(''); };
   const count = Object.keys(problems).length;
-  const status = { saving: 'Saving', saved: 'Saved. The website shows it the next time a page is opened.', failed: 'Not saved. Check your internet and try again.' }[state]
-    ?? (count ? problems[''] ?? `${count} ${count === 1 ? 'box needs' : 'boxes need'} attention.` : changed ? 'You have changes that are not saved.' : 'No changes.');
+  const status = { saving: 'Saving', saved: 'Saved. Reload the website to see it.', failed: "Couldn't save. Check your internet and try again." }[state]
+    ?? (count ? problems[''] ?? `${count} ${count === 1 ? 'box needs' : 'boxes need'} attention.` : changed ? "You haven't saved yet." : '');
 
   return (
     <form className="card editor" ref={formRef} onSubmit={save} noValidate>
-      {contentFailed && <p className="notice" role="alert">Saved changes could not be loaded, so saving is off. The new database rules may not be published yet.</p>}
+      {contentFailed && <p className="notice" role="alert">Couldn't load your saved changes, so saving is off for now. Check your internet and reload.</p>}
       <ObjectFields context={{ id, problems }} value={draft} original={originals[id]} onChange={edit} />
       <div className="save-bar">
         <p role="status" className={state === 'failed' || count ? 'problem' : state === 'saved' ? 'good' : 'muted'}>{status}</p>
@@ -87,7 +87,7 @@ const EditorForm = ({ id, saved, contentFailed }) => {
 const Editor = () => {
   const { id } = useParams();
   const { saved, contentFailed } = useOutletContext();
-  if (!originals[id]) return <p className="empty">This part of the website does not exist. <Link to="/website">Back to the website</Link></p>;
+  if (!originals[id]) return <p className="empty">This page doesn't exist. <Link to="/website">Back to the website</Link></p>;
   if (!saved && !contentFailed) return <p className="empty" role="status">Loading</p>;
   const tabs = tabsOf(id);
 

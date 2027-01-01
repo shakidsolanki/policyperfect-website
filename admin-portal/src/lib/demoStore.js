@@ -1,4 +1,6 @@
 /** Made-up data kept in memory, to try the panel without touching real enquiries. */
+import { binnedUntil } from './bin';
+
 const HOUR = 3600000;
 const at = (hoursAgo) => { const date = new Date(Date.now() - hoursAgo * HOUR); return { toDate: () => date }; };
 const people = ['Ramesh Patel', 'Kinjal Shah', 'Imran Mansuri', 'Hetal Chaudhary', 'Vijay Thakor', 'Nisha Prajapati', 'Yusuf Memon', 'Bhavna Desai', 'Arjun Rabari', 'Meena Solanki', 'Dinesh Barot', 'Farida Shaikh'];
@@ -20,7 +22,8 @@ let claims = [{ id: 'claim-0', viewers: [], holder: people[1], mobile: '98250107
 let accounts = [['waiting', 2], ['waiting', 9], ['linked', 1], ['refused', 6]].map(([status, person], index) => ({ id: `account-${index}`, email: `${people[person].toLowerCase().replace(' ', '.')}@example.com`, name: people[person], mobile: `+9198250${10000 + person * 731}`, status, reminders: index !== 2, createdAt: at(index * 20 + 2) }));
 let made = 0;
 const pictures = {};
-const watchers = { session: new Set(), leads: new Set(), policies: new Set(), claims: new Set(), accounts: new Set(), content: new Set(), money: new Set(), hidden: new Set() };
+const watchers = { session: new Set(), leads: new Set(), policies: new Set(), claims: new Set(), accounts: new Set(), content: new Set(), money: new Set(), hidden: new Set(), bin: new Set() };
+let bin = [];
 let hidden = [];
 let alerts = { on: true, emails: ['admin@example.com'] };
 let money = [{ id: 'policy-1', received: 8000, paidBy: 'UPI', commission: 1450, cashback: 500, privateNote: '' }, { id: 'policy-3', received: 12500, paidBy: 'Cash', commission: 2100, cashback: '', privateNote: '' }];
@@ -31,6 +34,13 @@ const watch = (kind, read) => (onData) => {
   return () => watchers[kind].delete(send);
 };
 const tell = (kind) => watchers[kind].forEach((send) => send());
+
+const lists = {
+  policy_leads: { name: 'leads', read: () => leads, write: (items) => { leads = items; } },
+  policies: { name: 'policies', read: () => policies, write: (items) => { policies = items; } },
+  claims: { name: 'claims', read: () => claims, write: (items) => { claims = items; } },
+  accounts: { name: 'accounts', read: () => accounts, write: (items) => { accounts = items; } },
+};
 
 let searches = [];
 const demoVehicle = { status: 'VALID', owner: 'ASHA PATEL', owner_count: '1', vehicle_manufacturer_name: 'MARUTI SUZUKI INDIA LTD', model: 'SWIFT VXI', class: 'Motor Car', type: 'PETROL', chassis: 'MA3EWDE1S00123456', engine: 'K12N4567890', reg_date: '24/12/2021', rc_status: 'ACTIVE', reg_authority: 'MEHSANA RTO, Gujarat', vehicle_insurance_company_name: 'HDFC ERGO', vehicle_insurance_upto: '14/01/2027', rc_financer: 'NA', mobile_number: null, is_commercial: false, pucc_upto: '23/12/2026', present_address: '12 Lake Road, Mahesana, Gujarat, 384002', non_use_status: 'NO' };
@@ -47,7 +57,6 @@ export const demoStore = {
   signOut: async () => { session = { state: 'signed-out' }; sessionStorage.removeItem('demo'); tell('session'); },
   watchLeads: watch('leads', () => leads),
   updateLead: async (id, changes) => { leads = leads.map((lead) => (lead.id === id ? { ...lead, ...changes } : lead)); tell('leads'); },
-  deleteLead: async (id) => { leads = leads.filter((lead) => lead.id !== id); tell('leads'); },
   watchPolicies: watch('policies', () => policies),
   watchMoney: watch('money', () => money),
   savePolicy: async ({ money: before, ...policy } = {}, values, file, sums) => {
@@ -60,7 +69,6 @@ export const demoStore = {
     return id;
   },
   getPolicyFile: async ({ id }) => files[id],
-  deletePolicy: async ({ id }) => { policies = policies.filter((item) => item.id !== id); tell('policies'); },
   watchHidden: watch('hidden', () => hidden),
   setHidden: async (ids, on) => { hidden = [...hidden.filter((item) => !ids.includes(item)), ...(on ? ids : [])]; tell('hidden'); },
   getAlerts: async () => alerts,
@@ -74,10 +82,24 @@ export const demoStore = {
     tell('claims');
     return id;
   },
-  deleteClaim: async (id) => { claims = claims.filter((item) => item.id !== id); tell('claims'); },
   watchAccounts: watch('accounts', () => accounts),
   setAccountStatus: async (id, status) => { accounts = accounts.map((item) => (item.id === id ? { ...item, status } : item)); tell('accounts'); },
-  deleteAccount: async (id) => { accounts = accounts.filter((item) => item.id !== id); tell('accounts'); },
+  toBin: async (kind, ids) => {
+    const { read, write, name } = lists[kind];
+    const gone = read().filter(({ id }) => ids.includes(id)).map((data) => ({ id: `bin-${made += 1}`, kind, together: ids.join(), data, until: binnedUntil() }));
+    bin = [...bin, ...gone];
+    write(read().filter(({ id }) => !ids.includes(id)));
+    tell(name);
+    tell('bin');
+    return gone.map(({ id }) => id);
+  },
+  watchBin: watch('bin', () => bin),
+  putBack: async (ids) => {
+    bin.filter(({ id }) => ids.includes(id)).forEach(({ kind, data }) => { const { read, write, name } = lists[kind]; write([...read(), data]); tell(name); });
+    bin = bin.filter(({ id }) => !ids.includes(id));
+    tell('bin');
+  },
+  deleteForEver: async (ids) => { bin = bin.filter(({ id }) => !ids.includes(id)); tell('bin'); },
   findVehicle: async (number, fresh) => {
     if (number.endsWith('0000')) throw Object.assign(new Error('Unknown'), { code: 'vehicle-number' });
     const before = searches.find(({ plate }) => plate === number);

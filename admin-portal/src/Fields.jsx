@@ -30,7 +30,7 @@ const PictureField = ({ value, original, onChange, label, path }) => {
       setState('');
     } catch (error) {
       console.error('Picture was not uploaded:', error);
-      setState('The picture was not uploaded. Try a JPG or PNG file.');
+      setState("Couldn't upload that picture. Try a JPG or PNG.");
     }
   };
 
@@ -38,7 +38,7 @@ const PictureField = ({ value, original, onChange, label, path }) => {
     <div className="field" data-path={path}>
       <span>{label}</span>
       <div className="picture">
-        {value ? <img className={path.startsWith('founders.') ? 'picture-round' : undefined} src={uploaded ? preview || undefined : `${SITE}${value}`} alt="" /> : <p className="muted">The website shows its own picture.</p>}
+        {value ? <img className={path.startsWith('founders.') ? 'picture-round' : undefined} src={uploaded ? preview || undefined : `${SITE}${value}`} alt="" /> : <p className="muted">Using the website's own picture.</p>}
         <div>
           <label className="button button-plain">Choose a picture<input type="file" accept="image/*" onChange={choose} /></label>
           {value !== original && <button type="button" className="link" onClick={() => onChange(original)}>Use the original</button>}

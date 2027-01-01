@@ -89,11 +89,11 @@ export const vehicleSummary = (vehicle) => {
 export const tidyPlate = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export const VEHICLE_PROBLEMS = {
-  'vehicle-number': 'No vehicle was found with this number. Check it against the plate.',
-  'vehicle-no-key': 'The API key is missing. Save it below first.',
-  'vehicle-key': 'The API key was not accepted. Save the right key below.',
-  'vehicle-balance': 'The balance at the vehicle service is used up. Recharge it and search again.',
-  'vehicle-service': 'The vehicle service did not give an answer. Try again in a few minutes.',
-  'vehicle-delete': 'The search was not deleted. Check your internet and try again.',
-  'signed-out': 'Sign out, sign in again and repeat the search.',
+  'vehicle-number': "We couldn't find this number. Check it once against the plate.",
+  'vehicle-no-key': 'Add your API key below first.',
+  'vehicle-key': "The service didn't accept your API key. Save the right one below.",
+  'vehicle-balance': 'Your apitxt balance is over. Recharge it and search again.',
+  'vehicle-service': "The service isn't answering right now. Try again in a few minutes.",
+  'vehicle-delete': "Couldn't remove it. Check your internet and try again.",
+  'signed-out': 'Please sign out, sign in again and search once more.',
 };

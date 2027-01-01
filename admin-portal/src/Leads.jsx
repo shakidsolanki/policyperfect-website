@@ -4,14 +4,13 @@ import { useOutletContext } from 'react-router-dom';
 import LeadDetail from './LeadDetail';
 import Records from './Records';
 import { PERIODS, STATUS_TONES, TYPES, formatDate, statusesOf } from './lib/leads';
-import { store } from './lib/store';
 import { useFilters } from './lib/useFilters';
 
 const tabsFor = (statuses) => ({ All: () => true, ...Object.fromEntries(statuses.map((status) => [status, (lead) => lead.status === status])) });
 
 const KINDS = {
-  enquiries: { title: 'Enquiries', noun: 'enquiry', many: 'enquiries', path: '/enquiries', tabs: tabsFor(statusesOf('quote')), emptyText: 'No enquiries yet. They appear here as soon as someone sends a form.' },
-  support: { title: 'Customer support', noun: 'request', many: 'requests', path: '/support', tabs: tabsFor(statusesOf('support')), emptyText: 'Nobody has asked for support yet. Requests from the page Customer support on your website appear here.' },
+  enquiries: { title: 'Enquiries', noun: 'enquiry', many: 'enquiries', path: '/enquiries', tabs: tabsFor(statusesOf('quote')), emptyText: "No enquiries yet. When someone fills a form on the website, you'll see them here." },
+  support: { title: 'Support', noun: 'request', many: 'requests', path: '/support', tabs: tabsFor(statusesOf('support')), emptyText: 'No one needs help right now.' },
 };
 
 /** Enquiries of new customers, or requests for support. Both come from forms on the website. */
@@ -42,10 +41,10 @@ const Leads = ({ kind }) => {
       items={items}
       placeholder="Name, number or vehicle"
       searchIn={(lead) => [lead.name, lead.mobile, lead.product, lead.details, lead.message, lead.note]}
-      row={(lead) => ({ name: lead.name, time: formatDate(lead.createdAt), line: lead.product || TYPES[lead.type], status: lead.status, tone: STATUS_TONES[lead.status] })}
-      onDelete={(lead) => store.deleteLead(lead.id)}
-      buttons={(visible) => <button type="button" className="button button-plain" onClick={() => download(visible)} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making the file' : 'Excel'}</button>}
-      above={() => excel === 'failed' && <p role="alert" className="notice">The Excel file could not be made. Try again.</p>}
+      row={(lead) => ({ name: lead.name, mobile: lead.mobile, time: formatDate(lead.createdAt), line: lead.product || TYPES[lead.type], status: lead.status, tone: STATUS_TONES[lead.status] })}
+      actOn={(lead) => ({ kind: 'policy_leads', ids: [lead.id], name: lead.name, question: `Delete ${isSupport ? 'this request' : 'this enquiry'} from ${lead.name}?` })}
+      buttons={(visible) => <button type="button" className="button button-plain" onClick={() => download(visible)} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making it' : 'Excel'}</button>}
+      above={() => excel === 'failed' && <p role="alert" className="notice">Couldn't make the Excel file. Try once more.</p>}
       filters={(
         <>
           {!isSupport && (

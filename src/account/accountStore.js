@@ -3,7 +3,7 @@ import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence
 import { Bytes, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { app, firestore } from '../lib/firebase';
 import { ACCOUNT_API } from '../lib/accountLinks';
-import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode } from '../lib/policies';
+import { nextFirst, normaliseClaim, normalisePolicy, withCountryCode, withRenewed } from '../lib/policies';
 
 const PLACES = 60;
 
@@ -51,7 +51,8 @@ export const saveDetails = async (details) => {
   await ask('details', { idToken: await auth.currentUser.getIdToken(), details });
   return readSession(auth.currentUser);
 };
-export const saveReminders = (reminders) => updateDoc(accountOf(auth.currentUser), { reminders });
+/** `choice` is { reminders, reminderDays }. */
+export const saveReminders = (choice) => updateDoc(accountOf(auth.currentUser), choice);
 export const leave = () => signOut(auth);
 
 const papers = async (name, mobile) => {
@@ -62,7 +63,7 @@ const papers = async (name, mobile) => {
 export const loadPapers = async (mobile) => {
   const [policies, claims] = await Promise.all([papers('policies', mobile), papers('claims', mobile)]);
   return {
-    policies: policies.map(normalisePolicy).sort(nextFirst),
+    policies: withRenewed(policies.map(normalisePolicy)).sort(nextFirst),
     claims: claims.map(normaliseClaim).sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0)),
   };
 };

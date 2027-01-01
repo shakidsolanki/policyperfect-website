@@ -3,7 +3,7 @@ import { Download, FileSpreadsheet, Plus } from 'lucide-react';
 import { Rich } from '../components/Rich';
 import { pages } from '../data/pages';
 import { saveLead } from '../lib/leads';
-import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, productOf, saveFile, stageOf, withoutCountryCode } from '../lib/policies';
+import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, productOf, REMINDER_DAYS, reminderDaysOf, saveFile, stageOf, USUAL_REMINDERS, withoutCountryCode } from '../lib/policies';
 import AddPolicy from './AddPolicy';
 import { leave, loadFile, loadPapers, saveReminders } from './accountStore';
 
@@ -66,27 +66,39 @@ const Claim = ({ claim }) => {
   );
 };
 
-/** The tick is moved at once, and back again if it could not be saved. */
-const Reminders = ({ initial }) => {
-  const [on, setOn] = useState(initial);
+/** A choice is shown at once, and taken back if it could not be saved. */
+const Reminders = ({ account }) => {
+  const [choice, setChoice] = useState({ reminders: account.reminders !== false, reminderDays: reminderDaysOf(account) });
   const [failed, setFailed] = useState(false);
-  const change = async (event) => {
-    const { checked } = event.target;
-    setOn(checked);
+  const save = async (next) => {
+    setChoice(next);
     setFailed(false);
     try {
-      await saveReminders(checked);
+      await saveReminders(next);
     } catch (error) {
       console.error('The choice was not saved:', error);
-      setOn(!checked);
+      setChoice(choice);
       setFailed(true);
     }
   };
+  const setDay = (day, on) => {
+    const reminderDays = on ? [...choice.reminderDays, day] : choice.reminderDays.filter((item) => item !== day);
+    // Without a day there is nothing to send, so the emails are switched off. Switched on again, the usual days are back.
+    save(reminderDays.length ? { reminders: true, reminderDays } : { reminders: false, reminderDays: USUAL_REMINDERS });
+  };
   return (
-    <>
-      <label className="tick"><input type="checkbox" checked={on} onChange={change} />{text.reminders}</label>
+    <div className="reminders">
+      <label className="tick"><input type="checkbox" checked={choice.reminders} onChange={(event) => save({ ...choice, reminders: event.target.checked })} />{text.reminders}</label>
+      {choice.reminders && (
+        <fieldset>
+          <legend>{text.reminderDays}</legend>
+          <div className="choices">
+            {REMINDER_DAYS.map(([day, label]) => <label className="choice" key={day}><input type="checkbox" checked={choice.reminderDays.includes(day)} onChange={(event) => setDay(day, event.target.checked)} /><span>{label}</span></label>)}
+          </div>
+        </fieldset>
+      )}
       {failed && <p className="field-error" role="alert">{pages.forms.notSaved}</p>}
-    </>
+    </div>
   );
 };
 
@@ -113,7 +125,7 @@ const Papers = ({ account }) => {
   return (
     <div className="papers">
       <div className="papers-bar"><p>Signed in as <strong>{account.email}</strong>, mobile {mobile}</p><button type="button" onClick={leave}>{text.signOut}</button></div>
-      <p><Rich>{text.help}</Rich></p>
+      <p className="papers-help"><Rich>{text.help}</Rich></p>
       {failed && <p className="form-failed" role="alert">{text.loadError}</p>}
       {!papers && !failed && <p role="status">Loading your papers</p>}
       {papers && (
@@ -126,7 +138,7 @@ const Papers = ({ account }) => {
                 {!adding && <button type="button" className="button button-small button-plain" onClick={() => { setAdding(true); setMessage(''); }}><Plus size={18} aria-hidden="true" />{text.add}</button>}
               </div>
             </div>
-            <Reminders initial={account.reminders !== false} />
+            <Reminders account={account} />
             <p role="status" className={message ? 'papers-message' : undefined}>{message}</p>
             {adding && <AddPolicy name={account.name} mobile={mobile} policies={papers.policies} onSent={sent} onCancel={() => setAdding(false)} />}
             {papers.policies.length === 0 && !adding && <p>{text.noPolicies}</p>}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CarFront, ExternalLink, FileText, Headset, Inbox, LayoutDashboard, LifeBuoy, LogOut, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Settings, Users } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { normaliseAccount, normaliseClaim, normalisePolicy } from '../../src/lib/policies.js';
+import { normaliseAccount, normaliseClaim, normalisePolicy, withRenewed } from '../../src/lib/policies.js';
 import { newestFirst, normaliseLead } from './lib/leads';
 import { remember, remembered } from './lib/remember';
 import { SITE } from './lib/site';
@@ -13,7 +13,7 @@ const latestFirst = (key) => (a, b) => (b[key]?.getTime() ?? 0) - (a[key]?.getTi
 /** What is loaded and kept up to date for every page: [name, start watching, prepare]. */
 const SOURCES = {
   leads: [store.watchLeads, (items) => items.map(normaliseLead).sort(newestFirst)],
-  policies: [store.watchPolicies, (items) => items.map(normalisePolicy)],
+  policies: [store.watchPolicies, (items) => withRenewed(items.map(normalisePolicy))],
   money: [store.watchMoney, (items) => Object.fromEntries(items.map((item) => [item.id, item]))],
   claims: [store.watchClaims, (items) => items.map(normaliseClaim).sort(latestFirst('updatedAt'))],
   accounts: [store.watchAccounts, (items) => items.map(normaliseAccount).sort(latestFirst('createdAt'))],

@@ -82,7 +82,7 @@ export const firebaseStore = {
 
   /** What the office has hidden in its lists, of every kind. The ids are random, so they never meet. */
   watchHidden: (onData, onError) => onSnapshot(hiddenOnes, (snapshot) => onData(snapshot.data()?.ids ?? []), onError),
-  setHidden: (id, on) => setDoc(hiddenOnes, { ids: on ? arrayUnion(id) : arrayRemove(id) }, { merge: true }),
+  setHidden: (ids, on) => setDoc(hiddenOnes, { ids: on ? arrayUnion(...ids) : arrayRemove(...ids) }, { merge: true }),
 
   /** Who gets an email about a new enquiry. Until something is saved, that is the address of the sign-in. */
   getAlerts: async () => ({ on: true, emails: [auth.currentUser.email], ...(await getDoc(alerts)).data() }),

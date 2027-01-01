@@ -74,8 +74,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['waiting', 'linked', 'refused'];
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reminders'])
-        && request.resource.data.reminders is bool;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reminders', 'reminderDays'])
+        && request.resource.data.reminders is bool
+        && request.resource.data.get('reminderDays', []) is list
+        && request.resource.data.get('reminderDays', []).size() <= 7
+        && request.resource.data.get('reminderDays', []).hasOnly([60, 30, 15, 7, 1, 0, -1]);
     }
 
     // The linked mobile number of the person signed in, as +91 and ten digits, or null.

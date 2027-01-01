@@ -15,6 +15,7 @@ let leads = Array.from({ length: 46 }, (_, index) => {
 const inDays = (days) => new Date(Date.now() + days * 24 * HOUR).toISOString().slice(0, 10);
 const files = {};
 let policies = [-20, 4, 18, 41, 75, 130, 220, 300].map((days, index) => ({ id: `policy-${index}`, viewers: [], holder: people[index], mobile: `98250${10000 + index * 731}`, email: '', agentMobile: '', product: products[index % 5][0], insurer: 'New India Assurance', number: `31/2026/${1000 + index}`, about: index % 2 ? '' : 'GJ02AB1234', starts: inDays(days - 365), expires: inDays(days), premium: index === 3 ? '12,500' : index === 1 ? '9,800' : '', note: '', reason: '', status: index === 2 ? 'waiting' : 'active', requestedBy: index === 2 ? '+919900011122' : '', file: null, createdAt: at(index * 30), updatedAt: at(index * 30) }));
+policies = [...policies, { ...policies[1], id: 'policy-8', product: products[0][0], about: 'GJ02CD7788', insurer: 'HDFC ERGO', number: 'P-7788', starts: inDays(-345), expires: inDays(20), premium: '8,890' }, { ...policies[1], id: 'policy-9', product: products[0][0], about: 'GJ02XX0001', insurer: 'Tata AIG', number: 'T-1', starts: inDays(-370), expires: inDays(-5), premium: '7,100' }, { ...policies[1], id: 'policy-10', product: products[0][0], about: 'GJ02XX0001', insurer: 'Tata AIG', number: 'T-2', starts: inDays(-4), expires: inDays(360), premium: '7,400' }];
 let claims = [{ id: 'claim-0', viewers: [], holder: people[1], mobile: '9825010731', agentMobile: '', title: 'Car claim for GJ02AB1234', insurer: 'New India Assurance', claimNumber: 'C-55', policyNumber: '31/2026/1001', steps: [{ stage: 'Claim reported', date: inDays(-6), note: '' }, { stage: 'Survey or check', date: inDays(-3), note: 'The surveyor visits the garage on Monday.' }], createdAt: at(140), updatedAt: at(70) }];
 let accounts = [['waiting', 2], ['waiting', 9], ['linked', 1], ['refused', 6]].map(([status, person], index) => ({ id: `account-${index}`, email: `${people[person].toLowerCase().replace(' ', '.')}@example.com`, name: people[person], mobile: `+9198250${10000 + person * 731}`, status, reminders: index !== 2, createdAt: at(index * 20 + 2) }));
 let made = 0;
@@ -61,7 +62,7 @@ export const demoStore = {
   getPolicyFile: async ({ id }) => files[id],
   deletePolicy: async ({ id }) => { policies = policies.filter((item) => item.id !== id); tell('policies'); },
   watchHidden: watch('hidden', () => hidden),
-  setHidden: async (id, on) => { hidden = on ? [...hidden, id] : hidden.filter((item) => item !== id); tell('hidden'); },
+  setHidden: async (ids, on) => { hidden = [...hidden.filter((item) => !ids.includes(item)), ...(on ? ids : [])]; tell('hidden'); },
   getAlerts: async () => alerts,
   saveAlerts: async (values) => { alerts = values; },
   testAlerts: async () => alerts.emails,

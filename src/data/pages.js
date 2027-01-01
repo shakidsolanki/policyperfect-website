@@ -333,7 +333,8 @@ export const pages = {
     checkingMessage: 'Hello, I made an account on your website with the email {yourEmail}. Please link this number to it.',
     refused: 'This number could not be linked',
     refusedText: 'We could not confirm that {mobile} is yours. Call us on {phone} and we will sort it out.',
-    reminders: 'Email me before a policy ends',
+    reminders: 'Email me when a policy ends',
+    reminderDays: 'When should the email come?',
     policies: 'Policies',
     claims: 'Claims',
     noPolicies: 'No policy is saved for this number yet. Add one below, or call us on {phone} and we will add it.',
@@ -357,7 +358,7 @@ export const pages = {
     faq: [
       ['Which number should I use?', 'The one you gave us when you bought or renewed the policy. If it has changed, call us on {phone}.'],
       ['Why do you check my number?', 'Policies hold private details. The code proves that the email is yours. Our office then makes sure that the mobile number is yours too, so nobody else can open your papers.'],
-      ['When do reminders come?', 'We send an email 30, 15 and 7 days before a policy ends, and once more on the day before. You can switch this off in your account.'],
+      ['When do reminders come?', 'We send an email 1 month and 7 days before a policy ends, on the day it ends and on the day after. In your account you can choose other days or switch the emails off.'],
       ['I am an agent. Can I see the policies of my customers?', 'Yes. We can add your number to a policy as the agent, and it then appears in your list as well.'],
       ['Who else can see my papers?', 'Only you, the agent named on the policy and our office. Nobody can open them with a link.'],
     ],

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Download, MessageCircle, Phone } from 'lucide-react';
-import { useOutletContext } from 'react-router-dom';
+import { useLocation, useOutletContext } from 'react-router-dom';
 import { cleanMobile, isValidMobile } from '../../src/lib/mobile.js';
 import { FILE_TYPES, expiryText, formatDay, isDay, isDue, isExpired, productOf, readFile, saveFile, viewersOf, withoutCountryCode } from '../../src/lib/policies.js';
 import { PERIODS, aboutLabel, byCategory, categoryOf, periodOf, readingText, tidyAbout, withChange, withDetails } from '../../src/lib/policyForm.js';
@@ -51,7 +51,9 @@ const PolicyForm = ({ policy, onSaved }) => {
   const formRef = useRef(null);
   const moneyRef = useRef(null);
   const { saved, policies, accounts } = useOutletContext();
-  const [values, setValues] = useState(() => startValues(policy));
+  // "Add policy" on the page of a customer brings their name, number and email along.
+  const { state: known } = useLocation();
+  const [values, setValues] = useState(() => (policy ? startValues(policy) : { ...empty, ...known }));
   const [file, setFile] = useState(null);
   const [problems, setProblems] = useState({});
   const [reading, setReading] = useState({ filled: [] });

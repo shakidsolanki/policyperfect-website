@@ -41,6 +41,12 @@ export const normaliseClaim = (data) => ({
   updatedAt: toDate(data.updatedAt),
 });
 
+/** When a renewal email can come: [days before the end, words]. Below 0 is after the end. */
+export const REMINDER_DAYS = [[60, '2 months before'], [30, '1 month before'], [15, '15 days before'], [7, '7 days before'], [1, '1 day before'], [0, 'On the day it ends'], [-1, '1 day after it ends']];
+export const USUAL_REMINDERS = [30, 7, 0, -1];
+/** What a customer chose. Nobody has to choose, so there is a usual answer. */
+export const reminderDaysOf = ({ reminderDays }) => (Array.isArray(reminderDays) ? REMINDER_DAYS.map(([day]) => day).filter((day) => reminderDays.includes(day)) : USUAL_REMINDERS);
+
 const USUAL_NEXT = { 'Claim reported': 'Papers sent', 'Papers sent': 'Survey or check', 'More papers needed': 'Papers sent', 'Survey or check': 'Insurer is deciding', 'Insurer is deciding': 'Paid' };
 export const usualNext = (stage) => USUAL_NEXT[stage] ?? '';
 
@@ -57,8 +63,9 @@ export const isDay = (day) => /^20\d\d-\d\d-\d\d$/.test(day) && !Number.isNaN(as
 export const formatDay = (day) => (isDay(day) ? new Date(asUtc(day)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 export const daysLeft = (day, from = today()) => (isDay(day) ? Math.round((asUtc(day) - asUtc(from)) / 86400000) : null);
 
-export const isExpired = ({ expires }) => daysLeft(expires) !== null && daysLeft(expires) < 0;
-export const isDue = ({ expires }) => daysLeft(expires) !== null && daysLeft(expires) >= 0 && daysLeft(expires) <= DUE_DAYS;
+/** A policy that was already renewed asks for nothing any more, see `withRenewed`. */
+export const isExpired = ({ expires, renewed }) => !renewed && daysLeft(expires) !== null && daysLeft(expires) < 0;
+export const isDue = ({ expires, renewed }) => !renewed && daysLeft(expires) !== null && daysLeft(expires) >= 0 && daysLeft(expires) <= DUE_DAYS;
 
 export const expiryText = ({ expires }) => {
   const days = daysLeft(expires);
@@ -68,6 +75,31 @@ export const expiryText = ({ expires }) => {
   if (days === 0) return 'Expires today';
   if (days === 1) return 'Expires tomorrow';
   return days <= DUE_DAYS ? `${days} days left` : `Until ${formatDay(expires)}`;
+};
+
+const sameWords = (one, other) => one.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase() === other.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+
+/**
+ * Tells whether `next` is the renewal of `policy`: the same customer, insurance and vehicle, started
+ * around the day the first one ends. When in doubt it is not, because then a reminder still goes out.
+ */
+const renews = (next, policy) => {
+  if (next === policy || next.status !== 'active' || next.product !== policy.product || next.expires <= policy.expires) return false;
+  const isSameThing = policy.about || next.about ? sameWords(policy.about, next.about) : sameWords(policy.holder, next.holder);
+  return isSameThing && next.starts > policy.starts && daysLeft(policy.expires, next.starts) <= DUE_DAYS;
+};
+
+/** Map.groupBy, which phones from before 2024 do not have. */
+export const groupBy = (items, keyOf) => {
+  const groups = new Map();
+  items.forEach((item) => { const key = keyOf(item); groups.set(key, [...(groups.get(key) ?? []), item]); });
+  return groups;
+};
+
+/** Marks every policy that has been followed by a new one. */
+export const withRenewed = (policies) => {
+  const byMobile = groupBy(policies, ({ mobile }) => mobile);
+  return policies.map((policy) => ({ ...policy, renewed: Boolean(policy.mobile && policy.expires) && byMobile.get(policy.mobile).some((next) => renews(next, policy)) }));
 };
 
 /** The next renewal first. Policies without a date come last. */

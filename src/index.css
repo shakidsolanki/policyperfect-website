@@ -395,9 +395,14 @@ main { animation: page-in 350ms var(--ease); }
 .papers { padding-block: 24px 16px; }
 .papers > section + section { margin-top: 56px; }
 .papers-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.papers-help { margin-bottom: 24px; }
 .papers-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
 .papers-top > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 16px; }
+.reminders { margin-bottom: 24px; }
+.reminders .tick { margin-bottom: 0; }
+.reminders fieldset { margin: 4px 0 0; padding: 0; border: 0; }
+.reminders legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 .tick input { width: 20px; height: 20px; accent-color: var(--blue); }
 .form-links a, .form-links span { align-self: center; overflow-wrap: anywhere; }
 .papers-message { margin-bottom: 16px; color: var(--good); font-weight: 600; }

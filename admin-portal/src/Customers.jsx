@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MessageCircle, Phone } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { expiryText } from '../../src/lib/policies.js';
+import { expiryText, REMINDER_DAYS, reminderDaysOf } from '../../src/lib/policies.js';
 import Records from './Records';
 import { formatDate } from './lib/leads';
 import { store } from './lib/store';
@@ -18,6 +18,7 @@ const STATUS = { waiting: { status: 'To check', tone: 'new' }, linked: { status:
 const Customer = ({ account, policies }) => {
   const [state, setState] = useState('');
   const { id, name, email, mobile, status, reminders, createdAt } = account;
+  const days = REMINDER_DAYS.filter(([day]) => reminderDaysOf(account).includes(day)).map(([, label]) => label.toLowerCase());
   const papers = policies.filter((policy) => policy.mobile === mobile || policy.agentMobile === mobile);
   const message = status === 'linked'
     ? `Hello ${name}, your account on policyperfect.in is ready. Sign in with ${email} to see your policies. Policy Perfect Insurance`
@@ -37,13 +38,14 @@ const Customer = ({ account, policies }) => {
   return (
     <div className="record">
       <h2>{name}</h2>
-      <p className="muted">{email}, since {formatDate(createdAt)}. {reminders ? 'Gets' : 'Has switched off'} renewal emails.</p>
+      <p className="muted">{email}, since {formatDate(createdAt)}. {reminders ? `Renewal emails: ${days.join(', ')}.` : 'Has switched off renewal emails.'}</p>
       <div className="row">
         <a className="button button-plain" href={`tel:+91${mobile}`}><Phone size={18} aria-hidden="true" />{mobile}</a>
         <a className="button button-plain" href={`https://wa.me/91${mobile}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden="true" />{status === 'linked' ? 'Tell them it is ready' : 'Ask on WhatsApp'}</a>
       </div>
 
       <h3>Policies this number can open</h3>
+      {papers.some((policy) => policy.mobile === mobile) && <p><Link to={`/policies/of-${mobile}`}>Everything about this customer</Link></p>}
       {papers.length === 0 && <p className="muted">None yet.</p>}
       <ul className="steps">
         {papers.map((policy) => <li key={policy.id}><div><Link to={`/policies/${policy.id}`}><strong>{titleOf(policy)}</strong></Link><p>{[policy.product, policy.about, policy.agentMobile === mobile && 'as the agent'].filter(Boolean).join(', ')}</p></div><time>{expiryText(policy)}</time></li>)}

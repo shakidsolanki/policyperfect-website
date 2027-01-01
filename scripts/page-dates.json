@@ -140,7 +140,11 @@
     "date": "2027-01-01"
   },
   "/contact-us": {
-    "print": "9e50abea56b40f67",
+    "print": "284748cdb486e6c8",
+    "date": "2027-01-01"
+  },
+  "/support": {
+    "print": "d9d6201cb274c6c6",
     "date": "2027-01-01"
   },
   "/my-policies": {

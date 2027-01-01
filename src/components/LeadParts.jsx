@@ -52,8 +52,11 @@ export const Consent = () => (
   <p className="consent"><Rich>{text.consent}</Rich></p>
 );
 
+/** The message is much shorter than the form it replaces, so on a phone it would be above the screen. */
+const bringIntoView = (element) => element?.scrollIntoView({ block: 'nearest' });
+
 export const LeadSent = ({ values }) => (
-  <div className="form form-sent" role="status">
+  <div className="form form-sent" role="status" ref={bringIntoView}>
     <svg className="sent-mark" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" pathLength="1" /><path d="m15 27 8 8 15-17" pathLength="1" /></svg>
     <h2>{fill(text.sentTitle, { customer: values.name.trim().split(' ')[0] })}</h2>
     <p>{fill(text.sentText, { mobile: values.mobile })}</p>

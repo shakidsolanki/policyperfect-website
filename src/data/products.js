@@ -364,9 +364,9 @@ export const oldPaths = {
   '/product/marine': '/marine-insurance', '/product/cyber': '/cyber-insurance', '/product/life': '/life-insurance',
   '/product/business': '/business-insurance', '/product/workmen': '/workmen-compensation', '/product/pet': '/pet-insurance',
   '/renew': '/policy-renewal', '/claims': '/claim-assistance', '/cashless': '/claim-assistance',
-  '/support': '/contact-us', '/login': '/contact-us', '/dashboard': '/contact-us',
+  '/login': '/contact-us', '/dashboard': '/contact-us',
   '/info/about': '/about-us', '/info/contact': '/contact-us', '/info/careers': '/contact-us', '/info/partners': '/about-us',
   '/info/terms': '/terms-and-conditions', '/info/privacy': '/privacy-policy', '/info/disclaimer': '/disclaimer',
   '/info/refund': '/refund-cancellation-policy', '/info/grievance': '/grievance-redressal', '/info/cookie': '/cookie-policy',
-  '/info/support': '/contact-us', '/info/isnp': '/disclaimer',
+  '/info/support': '/support', '/info/isnp': '/disclaimer',
 };

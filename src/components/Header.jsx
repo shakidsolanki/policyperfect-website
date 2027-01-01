@@ -60,7 +60,7 @@ const Header = () => {
       <div className="topbar">
         <div className="wrap">
           <span>{text.topLine}</span>
-          <span><a href={whatsappLink(text.whatsappMessage)} target="_blank" rel="noreferrer">{text.topWhatsapp}</a><a href={telLink()}>{text.topCall}</a></span>
+          <span><Link className="topbar-support" to="/support">{text.topSupport}</Link><a href={whatsappLink(text.whatsappMessage)} target="_blank" rel="noreferrer">{text.topWhatsapp}</a><a href={telLink()}>{text.topCall}</a></span>
         </div>
       </div>
       <header className={scrolled ? 'header header-scrolled' : 'header'} ref={headerRef}>
@@ -91,6 +91,7 @@ const Header = () => {
               </div>
             </div>
             {text.links.filter(({ to }) => to !== ACCOUNT).map(({ to, label }) => <NavLink className="nav-link" key={to} to={to} onClick={closeAll}>{label}</NavLink>)}
+            <NavLink className="nav-link nav-support" to="/support" onClick={closeAll}>{text.topSupport}</NavLink>
           </nav>
 
           {pages.account.on && <Link className="button button-plain button-small header-sign-in" to={ACCOUNT} onClick={closeAll} onPointerEnter={getAccountReady} onFocus={getAccountReady}>{signedIn ? text.links.find(({ to }) => to === ACCOUNT)?.label ?? pages.account.policies : pages.account.signIn}</Link>}

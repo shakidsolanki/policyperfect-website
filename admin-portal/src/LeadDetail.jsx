@@ -1,17 +1,26 @@
 import { useState } from 'react';
-import { ArrowLeft, MessageCircle, Phone } from 'lucide-react';
-import { STATUSES, TYPES, answersOf, formatDate } from './lib/leads';
+import { MessageCircle, Phone } from 'lucide-react';
+import { TYPES, answersOf, formatDate, statusesOf } from './lib/leads';
+import { store } from './lib/store';
 
-const LeadDetail = ({ lead, onClose, onDelete, onChange }) => {
+const LeadDetail = ({ lead }) => {
   const [note, setNote] = useState(lead.note);
-  const [saved, setSaved] = useState(false);
-  const greeting = `Hello ${lead.name}, this is Policy Perfect Insurance. You contacted us${lead.product ? ` about ${lead.product.toLowerCase()}` : ''}.`;
+  const [state, setState] = useState('');
+  const greeting = `Hello ${lead.name}, this is Policy Perfect Insurance. You contacted us${lead.product ? ` about: ${lead.product}` : ''}.`;
 
-  const saveNote = async () => setSaved(await onChange({ note }));
+  const save = async (changes) => {
+    setState('saving');
+    try {
+      await store.updateLead(lead.id, changes);
+      setState('saved');
+    } catch (error) {
+      console.error('The change was not saved:', error);
+      setState('failed');
+    }
+  };
 
   return (
     <>
-      <button type="button" className="link back" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       <h2>{lead.name}</h2>
       <p className="muted">{[TYPES[lead.type], lead.product, formatDate(lead.createdAt)].filter(Boolean).join(', ')}</p>
       <div className="row">
@@ -21,18 +30,18 @@ const LeadDetail = ({ lead, onClose, onDelete, onChange }) => {
 
       <fieldset className="states">
         <legend>Where it stands</legend>
-        {STATUSES.map((status) => (
-          <label key={status}><input type="radio" name="status" checked={lead.status === status} onChange={() => onChange({ status })} /><span>{status}</span></label>
+        {statusesOf(lead.type).map((status) => (
+          <label key={status}><input type="radio" name="status" checked={lead.status === status} onChange={() => save({ status })} /><span>{status}</span></label>
         ))}
       </fieldset>
 
-      {lead.details && <dl className="answers">{answersOf(lead).map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl>}
       {lead.message && <><h3>Message</h3><p className="message">{lead.message}</p></>}
+      {lead.details && <dl className="answers">{answersOf(lead).map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl>}
 
-      <label className="field"><span>Your note</span><textarea rows={4} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setSaved(false); }} /></label>
+      <label className="field"><span>Your note, only you see it</span><textarea rows={4} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setState(''); }} /></label>
       <div className="row">
-        <button type="button" className="button" onClick={saveNote} disabled={note === lead.note}>{saved && note === lead.note ? 'Saved' : 'Save note'}</button>
-        <button type="button" className="link danger" onClick={onDelete}>Delete enquiry</button>
+        <button type="button" className="button" onClick={() => save({ note })} disabled={note === lead.note || state === 'saving'}>Save note</button>
+        <p role="status" className={state === 'failed' ? 'problem' : 'good'}>{{ saving: 'Saving', saved: 'Saved', failed: 'Not saved. Check your internet and try again.' }[state]}</p>
       </div>
       {lead.page && <p className="muted small">Sent from {lead.page}</p>}
     </>

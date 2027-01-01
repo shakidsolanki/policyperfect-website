@@ -1,106 +1,67 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Download } from 'lucide-react';
-import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import LeadDetail from './LeadDetail';
-import { PERIODS, STATUSES, TYPES, formatDate } from './lib/leads';
+import Records from './Records';
+import { PERIODS, STATUS_TONES, TYPES, formatDate, statusesOf } from './lib/leads';
 import { store } from './lib/store';
+import { useFilters } from './lib/useFilters';
 
-const Leads = () => {
-  const { leads } = useOutletContext();
-  const { openId } = useParams();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [error, setError] = useState('');
-  const [making, setMaking] = useState(false);
+const tabsFor = (statuses) => ({ All: () => true, ...Object.fromEntries(statuses.map((status) => [status, (lead) => lead.status === status])) });
 
-  const status = params.get('status') ?? 'All';
-  const type = params.get('type') ?? '';
-  const period = PERIODS[params.get('period')] ? params.get('period') : 'all';
-  const search = params.get('search') ?? '';
-  const filter = (key, value) => setParams((now) => { if (value) now.set(key, value); else now.delete(key); return now; }, { replace: true });
-  const go = (id) => navigate({ pathname: id ? `/enquiries/${id}` : '/enquiries', search: params.toString() });
+const KINDS = {
+  enquiries: { title: 'Enquiries', noun: 'enquiry', many: 'enquiries', path: '/enquiries', tabs: tabsFor(statusesOf('quote')), emptyText: 'No enquiries yet. They appear here as soon as someone sends a form.' },
+  support: { title: 'Customer support', noun: 'request', many: 'requests', path: '/support', tabs: tabsFor(statusesOf('support')), emptyText: 'Nobody has asked for support yet. Requests from the page Customer support on your website appear here.' },
+};
 
-  const inOtherFilters = useMemo(() => {
-    const words = search.trim().toLowerCase();
-    return (leads ?? []).filter((lead) =>
-      (!type || lead.type === type)
-      && (period === 'all' || (lead.createdAt && PERIODS[period].has(lead.createdAt)))
-      && (!words || `${lead.name} ${lead.mobile} ${lead.product} ${lead.details} ${lead.message} ${lead.note}`.toLowerCase().includes(words)));
-  }, [leads, type, period, search]);
-  const visible = status === 'All' ? inOtherFilters : inOtherFilters.filter((lead) => lead.status === status);
-  const open = leads?.find(({ id }) => id === openId);
+/** Enquiries of new customers, or requests for support. Both come from forms on the website. */
+const Leads = ({ kind }) => {
+  const { [kind]: leads } = useOutletContext();
+  const [filter, setFilter] = useFilters();
+  const [excel, setExcel] = useState('');
+  const isSupport = kind === 'support';
 
-  const run = async (action, message) => {
+  const type = filter('type');
+  const period = PERIODS[filter('period')] ? filter('period') : 'all';
+  const items = leads?.filter((lead) => (!type || lead.type === type) && (period === 'all' || (lead.createdAt && PERIODS[period].has(lead.createdAt))));
+
+  const download = async (visible) => {
+    setExcel('making');
     try {
-      await action();
-      setError('');
-      return true;
-    } catch (failure) {
-      console.error(message, failure);
-      setError(message);
-      return false;
+      await (await import('./lib/excel')).downloadExcel(visible, kind);
+      setExcel('');
+    } catch (error) {
+      console.error('Excel was not made:', error);
+      setExcel('failed');
     }
   };
 
-  const download = async () => {
-    setMaking(true);
-    await run(async () => (await import('./lib/excel')).downloadExcel(visible), 'The Excel file could not be made. Try again.');
-    setMaking(false);
-  };
-
-  const remove = async (lead) => {
-    if (!window.confirm(`Delete the enquiry from ${lead.name}? This cannot be undone.`)) return;
-    if (await run(() => store.deleteLead(lead.id), 'The enquiry was not deleted. Try again.')) go();
-  };
-
   return (
-    <>
-      <header className="page-top">
-        <h1>Enquiries</h1>
-        <button type="button" className="button button-plain" onClick={download} disabled={!visible.length || making}><Download size={18} aria-hidden="true" />{making ? 'Making the file' : `Excel, ${visible.length} ${visible.length === 1 ? 'row' : 'rows'}`}</button>
-      </header>
-      {error && <p role="alert" className="notice">{error}</p>}
-
-      <div className={open ? 'card leads leads-open' : 'card leads'}>
-        <section className="list" aria-label="List of enquiries">
-          <div className="tabs">
-            {['All', ...STATUSES].map((name) => (
-              <button type="button" key={name} aria-pressed={status === name} onClick={() => filter('status', name === 'All' ? '' : name)}>
-                {name} <span>{name === 'All' ? inOtherFilters.length : inOtherFilters.filter((lead) => lead.status === name).length}</span>
-              </button>
-            ))}
-          </div>
-          <div className="filters">
-            <input type="search" placeholder="Name, number or vehicle" aria-label="Search enquiries" value={search} onChange={(event) => filter('search', event.target.value)} />
-            <select aria-label="Kind" value={type} onChange={(event) => filter('type', event.target.value)}>
+    <Records
+      {...KINDS[kind]}
+      items={items}
+      placeholder="Name, number or vehicle"
+      searchIn={(lead) => [lead.name, lead.mobile, lead.product, lead.details, lead.message, lead.note]}
+      row={(lead) => ({ name: lead.name, time: formatDate(lead.createdAt), line: lead.product || TYPES[lead.type], status: lead.status, tone: STATUS_TONES[lead.status] })}
+      onDelete={(lead) => store.deleteLead(lead.id)}
+      buttons={(visible) => <button type="button" className="button button-plain" onClick={() => download(visible)} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making the file' : 'Excel'}</button>}
+      above={() => excel === 'failed' && <p role="alert" className="notice">The Excel file could not be made. Try again.</p>}
+      filters={(
+        <>
+          {!isSupport && (
+            <select aria-label="Kind" value={type} onChange={(event) => setFilter('type', event.target.value)}>
               <option value="">All kinds</option>
-              {Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              {Object.entries(TYPES).filter(([key]) => key !== 'support').map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
-            <select aria-label="Date" value={period} onChange={(event) => filter('period', event.target.value === 'all' ? '' : event.target.value)}>
-              {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </div>
-          {!leads && <p className="empty" role="status">Loading enquiries</p>}
-          {leads && !visible.length && <p className="empty">{leads.length ? 'Nothing matches these filters.' : 'No enquiries yet. They appear here as soon as someone sends a form.'}</p>}
-          <ul>
-            {visible.map((lead) => (
-              <li key={lead.id}>
-                <button type="button" aria-current={lead.id === openId} onClick={() => go(lead.id)}>
-                  <strong>{lead.name}</strong><time>{formatDate(lead.createdAt)}</time>
-                  <span>{lead.product || TYPES[lead.type]}</span><span className={`status status-${lead.status}`}>{lead.status}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="detail" aria-label="Enquiry">
-          {open
-            ? <LeadDetail key={open.id} lead={open} onClose={() => go()} onDelete={() => remove(open)} onChange={(changes) => run(() => store.updateLead(open.id, changes), 'The change was not saved. Try again.')} />
-            : <p className="empty">Choose an enquiry to see the details.</p>}
-        </section>
-      </div>
-    </>
+          )}
+          <select aria-label="Date" value={period} onChange={(event) => setFilter('period', event.target.value === 'all' ? '' : event.target.value)}>
+            {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </>
+      )}
+    >
+      {(lead) => lead && <LeadDetail key={lead.id} lead={lead} />}
+    </Records>
   );
 };
 

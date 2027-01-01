@@ -6,6 +6,7 @@ import Editor from './Editor';
 import Leads from './Leads';
 import Overview from './Overview';
 import Policies from './Policies';
+import Settings from './Settings';
 import Shell from './Shell';
 import SignIn from './SignIn';
 import Vehicles from './Vehicles';
@@ -16,8 +17,10 @@ const router = createHashRouter([{
   element: <Shell />,
   children: [
     { path: '/', element: <Overview /> },
-    { path: '/enquiries', element: <Leads /> },
-    { path: '/enquiries/:openId', element: <Leads /> },
+    { path: '/enquiries', element: <Leads key="enquiries" kind="enquiries" /> },
+    { path: '/enquiries/:openId', element: <Leads key="enquiries" kind="enquiries" /> },
+    { path: '/support', element: <Leads key="support" kind="support" /> },
+    { path: '/support/:openId', element: <Leads key="support" kind="support" /> },
     { path: '/policies', element: <Policies /> },
     { path: '/policies/:openId', element: <Policies /> },
     { path: '/claims', element: <Claims /> },
@@ -25,6 +28,7 @@ const router = createHashRouter([{
     { path: '/customers', element: <Customers /> },
     { path: '/customers/:openId', element: <Customers /> },
     { path: '/vehicles', element: <Vehicles /> },
+    { path: '/settings', element: <Settings /> },
     { path: '/website', element: <Website /> },
     { path: '/website/:id', element: <Editor /> },
     { path: '*', element: <Overview /> },

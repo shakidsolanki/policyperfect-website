@@ -28,8 +28,8 @@ export const sheetsFor = (leads) => [
   },
 ];
 
-export const downloadExcel = async (leads) => {
+export const downloadExcel = async (leads, kind) => {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
   const today = new Date().toLocaleDateString('en-CA');
-  await writeExcelFile(sheetsFor(leads)).toFile(`policy-perfect-enquiries-${today}.xlsx`);
+  await writeExcelFile(sheetsFor(leads)).toFile(`policy-perfect-${kind}-${today}.xlsx`);
 };

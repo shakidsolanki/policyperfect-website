@@ -22,7 +22,7 @@ service cloud.firestore {
     function isNewLead(lead) {
       return lead.keys().hasOnly(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
         && lead.keys().hasAll(['type', 'name', 'mobile', 'product', 'details', 'message', 'page', 'status', 'createdAt'])
-        && lead.type in ['quote', 'renewal', 'claim', 'contact']
+        && lead.type in ['quote', 'renewal', 'claim', 'contact', 'support']
         && shortText(lead.name, 80) && lead.name.size() >= 2 && !hasLink(lead.name)
         && lead.mobile is string && lead.mobile.matches('^[6-9][0-9]{9}$')
         && shortText(lead.product, 80)
@@ -156,6 +156,17 @@ service cloud.firestore {
     match /claims/{id} {
       allow read: if isAdmin() || isViewer(resource.data);
       allow write: if isAdmin();
+    }
+
+    // What only the office sees: payments and cashback of a policy. They are not kept in the
+    // policy itself, because the customer and the agent can read that.
+    match /policy_money/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Choices of the office: where enquiries are emailed to, and what is hidden in the lists.
+    match /office_settings/{id} {
+      allow read, write: if isAdmin();
     }
 
     // Everything else stays closed.

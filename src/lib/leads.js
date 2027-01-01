@@ -1,3 +1,4 @@
+import { ACCOUNT_API } from './accountLinks';
 import { cleanMobile } from './mobile';
 
 const SAVE_TIMEOUT_MS = 15000;
@@ -8,6 +9,11 @@ export const formatDetails = (details) =>
     .map(([label, value]) => `${label}: ${String(value).trim()}`)
     .join('\n')
     .slice(0, 1500);
+
+/** Asks the server to email the office about a lead. If this fails, the daily run of the server sends it. */
+const tellOffice = (id) => {
+  fetch(ACCOUNT_API, { method: 'POST', body: JSON.stringify({ action: 'enquiry', id }), keepalive: true }).catch(() => {});
+};
 
 /**
  * Saves one lead as its own document. Resolves only after the database has
@@ -37,7 +43,8 @@ export const saveLead = async ({ type, name, mobile, product = '', details = {},
     timer = setTimeout(() => reject(new Error('Saving the lead timed out')), SAVE_TIMEOUT_MS);
   });
   try {
-    await Promise.race([save, timeout]);
+    const { id } = await Promise.race([save, timeout]);
+    tellOffice(id);
   } finally {
     clearTimeout(timer);
   }

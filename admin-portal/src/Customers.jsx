@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ArrowLeft, MessageCircle, Phone } from 'lucide-react';
-import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { MessageCircle, Phone } from 'lucide-react';
+import { Link, useOutletContext } from 'react-router-dom';
 import { expiryText } from '../../src/lib/policies.js';
+import Records from './Records';
 import { formatDate } from './lib/leads';
 import { store } from './lib/store';
+import { titleOf } from './lib/titles';
 
 const TABS = {
   All: () => true,
@@ -11,9 +13,9 @@ const TABS = {
   Approved: ({ status }) => status === 'linked',
   'Not accepted': ({ status }) => status === 'refused',
 };
-const STATUS = { waiting: 'To check', refused: 'Not accepted' };
+const STATUS = { waiting: { status: 'To check', tone: 'new' }, linked: { status: 'Approved', tone: 'good' }, refused: { status: 'Not accepted', tone: 'off' } };
 
-const Customer = ({ account, policies, onClose, onRemove }) => {
+const Customer = ({ account, policies }) => {
   const [state, setState] = useState('');
   const { id, name, email, mobile, status, reminders, createdAt } = account;
   const papers = policies.filter((policy) => policy.mobile === mobile || policy.agentMobile === mobile);
@@ -34,7 +36,6 @@ const Customer = ({ account, policies, onClose, onRemove }) => {
 
   return (
     <div className="record">
-      <button type="button" className="link back" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       <h2>{name}</h2>
       <p className="muted">{email}, since {formatDate(createdAt)}. {reminders ? 'Gets' : 'Has switched off'} renewal emails.</p>
       <div className="row">
@@ -45,7 +46,7 @@ const Customer = ({ account, policies, onClose, onRemove }) => {
       <h3>Policies this number can open</h3>
       {papers.length === 0 && <p className="muted">None yet.</p>}
       <ul className="steps">
-        {papers.map((policy) => <li key={policy.id}><div><Link to={`/policies/${policy.id}`}><strong>{policy.holder}</strong></Link><p>{[policy.product, policy.about, policy.agentMobile === mobile && 'as the agent'].filter(Boolean).join(', ')}</p></div><time>{expiryText(policy)}</time></li>)}
+        {papers.map((policy) => <li key={policy.id}><div><Link to={`/policies/${policy.id}`}><strong>{titleOf(policy)}</strong></Link><p>{[policy.product, policy.about, policy.agentMobile === mobile && 'as the agent'].filter(Boolean).join(', ')}</p></div><time>{expiryText(policy)}</time></li>)}
       </ul>
       {status !== 'linked' && <p className="notice">The email is proved with a code, the mobile number is not. Call or message {mobile} and approve only if this person answers and knows about the account. After that they can open every policy above.</p>}
 
@@ -53,7 +54,6 @@ const Customer = ({ account, policies, onClose, onRemove }) => {
         {status !== 'linked' && <button type="button" className="button" onClick={() => set('linked')} disabled={state === 'saving'}>Approve</button>}
         {status !== 'refused' && <button type="button" className="button button-plain" onClick={() => set('refused')} disabled={state === 'saving'}>{status === 'linked' ? 'Close access' : 'Do not accept'}</button>}
         <p role="status" className={state === 'failed' ? 'problem' : 'good'}>{{ saving: 'Saving', saved: 'Saved', failed: 'Not saved. Check your internet and try again.' }[state]}</p>
-        <button type="button" className="link danger" onClick={onRemove}>Remove account</button>
       </div>
     </div>
   );
@@ -61,61 +61,24 @@ const Customer = ({ account, policies, onClose, onRemove }) => {
 
 const Customers = () => {
   const { accounts, policies } = useOutletContext();
-  const { openId } = useParams();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [error, setError] = useState('');
-
-  const tab = TABS[params.get('show')] ? params.get('show') : 'All';
-  const search = params.get('search') ?? '';
-  const filter = (key, value) => setParams((now) => { if (value) now.set(key, value); else now.delete(key); return now; }, { replace: true });
-  const go = (id) => navigate({ pathname: id ? `/customers/${id}` : '/customers', search: params.toString() });
-
-  const words = search.trim().toLowerCase();
-  const found = (accounts ?? []).filter(({ name, email, mobile }) => !words || `${name} ${email} ${mobile}`.toLowerCase().includes(words));
-  const visible = found.filter(TABS[tab]);
-  const open = accounts?.find(({ id }) => id === openId);
-
-  const remove = async (account) => {
-    if (!window.confirm(`Remove the account of ${account.name}? Their policies stay here. They can make a new account later.`)) return;
-    try {
-      await store.deleteAccount(account.id);
-      go();
-    } catch (failure) {
-      console.error('The account was not removed:', failure);
-      setError('The account was not removed. Try again.');
-    }
-  };
-
   return (
-    <>
-      <header className="page-top"><h1>Customers</h1></header>
-      {error && <p role="alert" className="notice">{error}</p>}
-
-      <div className={openId ? 'card leads leads-open' : 'card leads'}>
-        <section className="list" aria-label="List of customers">
-          <div className="tabs">
-            {Object.entries(TABS).map(([name, has]) => <button type="button" key={name} aria-pressed={tab === name} onClick={() => filter('show', name === 'All' ? '' : name)}>{name} <span>{found.filter(has).length}</span></button>)}
-          </div>
-          <div className="filters"><input type="search" placeholder="Name, email or number" aria-label="Search customers" value={search} onChange={(event) => filter('search', event.target.value)} /></div>
-          {!accounts && <p className="empty" role="status">Loading customers</p>}
-          {accounts && !visible.length && <p className="empty">{accounts.length ? 'Nothing matches.' : 'Nobody has made an account yet.'}</p>}
-          <ul>
-            {visible.map((account) => (
-              <li key={account.id}>
-                <button type="button" aria-current={account.id === openId} onClick={() => go(account.id)}>
-                  <strong>{account.name}</strong><time>{formatDate(account.createdAt)}</time>
-                  <span>{account.email}</span>{STATUS[account.status] && <span className="status status-New">{STATUS[account.status]}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="detail" aria-label="Customer">
-          {open ? <Customer key={open.id} account={open} policies={policies ?? []} onClose={() => go()} onRemove={() => remove(open)} /> : <p className="empty">Choose a customer.</p>}
-        </section>
-      </div>
-    </>
+    <Records
+      title="Customers"
+      noun="account"
+      many="customers"
+      path="/customers"
+      tabs={TABS}
+      items={accounts}
+      placeholder="Name, email or number"
+      emptyText="Nobody has made an account yet."
+      searchIn={({ name, email, mobile }) => [name, email, mobile]}
+      row={(account) => ({ name: account.name, time: formatDate(account.createdAt), line: account.email, ...STATUS[account.status] })}
+      deleteWord="Remove"
+      deleteNote="Their policies stay here. They can make a new account later."
+      onDelete={(account) => store.deleteAccount(account.id)}
+    >
+      {(account) => account && <Customer key={account.id} account={account} policies={policies ?? []} />}
+    </Records>
   );
 };
 

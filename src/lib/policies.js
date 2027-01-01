@@ -44,6 +44,9 @@ export const normaliseClaim = (data) => ({
 const USUAL_NEXT = { 'Claim reported': 'Papers sent', 'Papers sent': 'Survey or check', 'More papers needed': 'Papers sent', 'Survey or check': 'Insurer is deciding', 'Insurer is deciding': 'Paid' };
 export const usualNext = (stage) => USUAL_NEXT[stage] ?? '';
 
+/** A policy can be saved with a few details only, so something has to stand in for an empty name. */
+export const productOf = ({ product }) => product || 'Insurance policy';
+
 export const stageOf = ({ steps }) => steps.at(-1)?.stage ?? CLAIM_STAGES[0];
 export const isClosed = (claim) => CLOSED_STAGES.includes(stageOf(claim));
 
@@ -88,7 +91,7 @@ const ENDINGS = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'p
 /** Saves a file to the device. It is never opened inside the page. */
 export const saveFile = (parts, policy) => {
   const { type } = policy.file;
-  const name = ['policy', policy.product, policy.number || policy.holder].join(' ').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+  const name = ['policy', policy.product, policy.number || policy.holder || policy.about].join(' ').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
   const url = URL.createObjectURL(new Blob(parts, { type: FILE_TYPES.includes(type) ? type : 'application/octet-stream' }));
   const link = document.createElement('a');
   link.href = url;
@@ -99,12 +102,15 @@ export const saveFile = (parts, policy) => {
 
 const STATUS_WORDS = { active: 'Confirmed', waiting: 'Waiting for check', rejected: 'Not accepted' };
 
-/** Makes an Excel list of policies, with the next renewal first. */
-export const downloadPolicies = async (policies, { office = false, categoryOf } = {}) => {
+/**
+ * Makes an Excel list of policies, with the next renewal first.
+ * `more` are columns that only the office has: [title, width, (policy) => number or text].
+ */
+export const downloadPolicies = async (policies, { office = false, categoryOf, more = [] } = {}) => {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
   const text = (value) => ({ type: String, value: String(value ?? ''), wrap: true, alignVertical: 'top' });
   const day = (value) => (isDay(value) ? { type: Date, value: new Date(asUtc(value)), format: 'dd mmm yyyy', alignVertical: 'top' } : text(''));
-  const number = (value) => (value === null ? text('') : { type: Number, value, alignVertical: 'top' });
+  const number = (value) => (value === null || value === '' ? text('') : { type: Number, value, alignVertical: 'top' });
   const columns = [
     ['Expires on', 14, ({ expires }) => day(expires)], ['Days left', 10, ({ expires }) => number(daysLeft(expires))],
     ['Name', 24, ({ holder }) => text(holder)], ['Mobile', 14, ({ mobile }) => text(mobile)],
@@ -114,6 +120,7 @@ export const downloadPolicies = async (policies, { office = false, categoryOf } 
     ['Status', 18, ({ status }) => text(STATUS_WORDS[status])],
     ...(office ? [['Email', 28, ({ email }) => text(email)], ['Agent mobile', 14, ({ agentMobile }) => text(agentMobile)]] : []),
     ['Note', 34, ({ note }) => text(note)],
+    ...more.map(([title, width, read]) => [title, width, (policy) => { const value = read(policy); return typeof value === 'number' ? number(value) : text(value); }]),
   ];
   const head = columns.map(([value]) => ({ value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#14294f' }));
   const rows = [...policies].sort(nextFirst).map((policy) => columns.map(([, , cell]) => cell(policy)));

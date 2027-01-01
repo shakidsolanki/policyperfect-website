@@ -1,5 +1,6 @@
 import { auth } from './firebase.js';
 import { cleanDetails, cleanEmail, saveAccount, userFor } from './accounts.js';
+import { mailAboutLead, mailMissedLeads, sendTestMail } from './alerts.js';
 import { checkCode, sendCode } from './codes.js';
 import { Problem } from './problem.js';
 import { sendReminders } from './reminders.js';
@@ -37,7 +38,15 @@ const actions = {
     return {};
   },
 
-  /** The ones for vehicles are for the admin panel. */
+  /** The website says that it has saved a form. Nothing about the form is told back. */
+  enquiry: async ({ id }) => {
+    await mailAboutLead(id);
+    return {};
+  },
+
+  /** The ones below are for the admin panel. */
+  'alert-test': async (values) => ({ emails: await sendTestMail(values) }),
+
   vehicle: findVehicle,
   'vehicle-history': async (values) => ({ searches: await vehicleHistory(values) }),
   'vehicle-forget': async (values) => {
@@ -57,6 +66,7 @@ export const handler = async (event) => {
   // Only someone with access to the AWS account can send an event without `requestContext`.
   if (!event.requestContext) {
     if (event.task !== 'reminders') throw new Error('Unknown task');
+    await mailMissedLeads().catch((error) => console.error('Missed enquiries were not mailed:', error));
     const count = await sendReminders();
     console.log('Reminders:', JSON.stringify(count));
     return count;

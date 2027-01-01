@@ -11,6 +11,7 @@ import Renewal from './pages/Renewal';
 import Claims from './pages/Claims';
 import About from './pages/About';
 import Contact from './pages/Contact';
+import Support from './pages/Support';
 import Legal from './pages/Legal';
 import Rules from './pages/Rules';
 import AllInsurance from './pages/AllInsurance';
@@ -55,6 +56,7 @@ const App = () => {
         <Route path={ACCOUNT} element={<Account />} />
         <Route path="/about-us" element={<About />} />
         <Route path="/contact-us" element={<Contact />} />
+        <Route path="/support" element={<Support />} />
         {Object.entries(oldPaths).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}

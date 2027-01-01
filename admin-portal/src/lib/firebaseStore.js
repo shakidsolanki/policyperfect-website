@@ -1,10 +1,13 @@
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { Bytes, addDoc, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { Bytes, addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { auth, firestore } from './firebaseApp';
 import { askOffice } from './office';
 
 const lead = (id) => doc(firestore, 'policy_leads', id);
 const content = doc(firestore, 'site_content', 'live');
+const hiddenOnes = doc(firestore, 'office_settings', 'hidden');
+const alerts = doc(firestore, 'office_settings', 'alerts');
+const moneyOf = (id) => doc(firestore, 'policy_money', id);
 
 const watchAll = (name) => (onData, onError) => onSnapshot(
   collection(firestore, name),
@@ -38,8 +41,9 @@ export const firebaseStore = {
   deleteLead: (id) => deleteDoc(lead(id)),
 
   watchPolicies: watchAll('policies'),
-  /** Saves a new or changed policy, together with a new file if there is one. Returns its id. */
-  savePolicy: async (policy, values, file) => {
+  watchMoney: watchAll('policy_money'),
+  /** Saves a new or changed policy, with a new file if there is one. `money` is kept apart, where customers cannot read it. Returns the id. */
+  savePolicy: async (policy, values, file, money) => {
     const place = policy ? doc(firestore, 'policies', policy.id) : doc(collection(firestore, 'policies'));
     const batch = writeBatch(firestore);
     const saved = { ...values, ...(file && { file: file.info }), updatedAt: serverTimestamp() };
@@ -49,6 +53,7 @@ export const firebaseStore = {
       partsOf(policy).filter((index) => index >= file.parts.length).forEach((index) => batch.delete(part(place.id, index)));
       file.parts.forEach((data, index) => batch.set(part(place.id, index), { data: Bytes.fromUint8Array(data) }));
     }
+    if (policy?.money || Object.values(money).some((value) => value !== '')) batch.set(moneyOf(place.id), { ...money, updatedAt: serverTimestamp() });
     await batch.commit();
     return place.id;
   },
@@ -57,6 +62,7 @@ export const firebaseStore = {
     const batch = writeBatch(firestore);
     partsOf(policy).forEach((index) => batch.delete(part(policy.id, index)));
     batch.delete(doc(firestore, 'policies', policy.id));
+    batch.delete(moneyOf(policy.id));
     return batch.commit();
   },
 
@@ -73,6 +79,15 @@ export const firebaseStore = {
   watchAccounts: watchAll('accounts'),
   setAccountStatus: (id, status) => updateDoc(doc(firestore, 'accounts', id), { status, updatedAt: serverTimestamp() }),
   deleteAccount: (id) => deleteDoc(doc(firestore, 'accounts', id)),
+
+  /** What the office has hidden in its lists, of every kind. The ids are random, so they never meet. */
+  watchHidden: (onData, onError) => onSnapshot(hiddenOnes, (snapshot) => onData(snapshot.data()?.ids ?? []), onError),
+  setHidden: (id, on) => setDoc(hiddenOnes, { ids: on ? arrayUnion(id) : arrayRemove(id) }, { merge: true }),
+
+  /** Who gets an email about a new enquiry. Until something is saved, that is the address of the sign-in. */
+  getAlerts: async () => ({ on: true, emails: [auth.currentUser.email], ...(await getDoc(alerts)).data() }),
+  saveAlerts: ({ on, emails }) => setDoc(alerts, { on, emails, updatedAt: serverTimestamp() }),
+  testAlerts: async () => (await askOffice('alert-test', await whoAsks())).emails,
 
   /** A vehicle that was searched before comes from the history. `fresh` asks the service again, which costs a credit. */
   findVehicle: async (number, fresh = false) => askOffice('vehicle', { ...await whoAsks(), number, fresh }),

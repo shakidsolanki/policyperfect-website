@@ -3,7 +3,7 @@ import { Download, FileSpreadsheet, Plus } from 'lucide-react';
 import { Rich } from '../components/Rich';
 import { pages } from '../data/pages';
 import { saveLead } from '../lib/leads';
-import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, saveFile, stageOf, withoutCountryCode } from '../lib/policies';
+import { downloadPolicies, expiryText, formatDay, isClosed, isDue, isExpired, productOf, saveFile, stageOf, withoutCountryCode } from '../lib/policies';
 import AddPolicy from './AddPolicy';
 import { leave, loadFile, loadPapers, saveReminders } from './accountStore';
 
@@ -13,9 +13,10 @@ const Facts = ({ items }) => (
   <dl className="paper-facts">{items.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 );
 
-const Policy = ({ policy, mobile }) => {
+const Policy = ({ policy, account }) => {
+  const mobile = withoutCountryCode(account.mobile);
   const [state, setState] = useState('');
-  const { product, holder, about, insurer, number, starts, expires, premium, note, status, reason, file } = policy;
+  const { holder, about, insurer, number, starts, expires, premium, note, status, reason, file } = policy;
   const isActive = status === 'active';
   const needsRenewal = isActive && (isDue(policy) || isExpired(policy));
 
@@ -30,12 +31,12 @@ const Policy = ({ policy, mobile }) => {
     }
   };
   const download = () => run('download', async () => saveFile(await loadFile(policy), policy));
-  const renew = () => run('renew', () => saveLead({ type: 'renewal', name: holder, mobile, product, details: { 'Policy number': number, Insurer: insurer, For: about, 'Expires on': formatDay(expires), 'Asked from': 'Policy account' } }));
+  const renew = () => run('renew', () => saveLead({ type: 'renewal', name: holder || account.name, mobile, product: productOf(policy), details: { 'Policy number': number, Insurer: insurer, For: about, 'Expires on': formatDay(expires), 'Asked from': 'Policy account' } }));
 
   return (
     <li className="paper-card">
       <div className="paper-top">
-        <h3>{product}</h3>
+        <h3>{productOf(policy)}</h3>
         {isActive
           ? <span className={needsRenewal ? 'paper-state paper-state-due' : 'paper-state'}>{expiryText(policy)}</span>
           : <span className="paper-state paper-state-waiting">{status === 'waiting' ? text.waiting : text.rejected}</span>}
@@ -112,6 +113,7 @@ const Papers = ({ account }) => {
   return (
     <div className="papers">
       <div className="papers-bar"><p>Signed in as <strong>{account.email}</strong>, mobile {mobile}</p><button type="button" onClick={leave}>{text.signOut}</button></div>
+      <p><Rich>{text.help}</Rich></p>
       {failed && <p className="form-failed" role="alert">{text.loadError}</p>}
       {!papers && !failed && <p role="status">Loading your papers</p>}
       {papers && (
@@ -128,7 +130,7 @@ const Papers = ({ account }) => {
             <p role="status" className={message ? 'papers-message' : undefined}>{message}</p>
             {adding && <AddPolicy name={account.name} mobile={mobile} policies={papers.policies} onSent={sent} onCancel={() => setAdding(false)} />}
             {papers.policies.length === 0 && !adding && <p>{text.noPolicies}</p>}
-            <ul className="paper-list">{papers.policies.map((policy) => <Policy key={policy.id} policy={policy} mobile={mobile} />)}</ul>
+            <ul className="paper-list">{papers.policies.map((policy) => <Policy key={policy.id} policy={policy} account={account} />)}</ul>
           </section>
           <section>
             <div className="papers-top"><h2>{text.claims}</h2></div>

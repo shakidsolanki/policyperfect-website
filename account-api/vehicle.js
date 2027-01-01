@@ -1,5 +1,6 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { auth, db } from './firebase.js';
+import { db } from './firebase.js';
+import { officeOnly } from './office.js';
 import { Problem } from './problem.js';
 
 const SERVICE = process.env.VEHICLE_API ?? 'https://apitxt.com/api/vehicleRcVerify';
@@ -12,12 +13,6 @@ const searches = db.collection('vehicle_searches');
 
 /** The codes of a refusal: those in the documentation, and what the service really sends, such as 401 with AUTH_FAILED. */
 const REFUSALS = { 105: 'vehicle-key', 304: 'vehicle-key', 401: 'vehicle-key', AUTH_FAILED: 'vehicle-key', 301: 'vehicle-balance', 402: 'vehicle-balance', 111: 'vehicle-number', 214: 'vehicle-number' };
-
-/** Every search costs money and shows who owns a vehicle, so only the admin panel may ask. */
-const officeOnly = async (idToken) => {
-  const user = await auth.verifyIdToken(String(idToken)).catch(() => { throw new Problem('signed-out'); });
-  if (!(await db.collection('admins').doc(user.uid).get()).exists) throw new Problem('signed-out');
-};
 
 export const saveVehicleKey = async ({ idToken, key }) => {
   await officeOnly(idToken);

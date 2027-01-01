@@ -11,6 +11,7 @@ const PAGES = {
   'page.paper': ['Sample policy on the home page', '/'],
   'page.about': ['About us', '/about-us'],
   'page.contact': ['Contact', '/contact-us'],
+  'page.support': ['Customer support', '/support'],
   'page.renewal': ['Renew a policy', '/policy-renewal'],
   'page.claims': ['Claim page', '/claim-assistance'],
   'page.account': ['My policies', '/my-policies'],
@@ -57,14 +58,14 @@ export const AREAS = [
   { title: 'Insurance pages', text: 'Every insurance: text, picture and quote form', ids: products.map(({ slug }) => `product.${slug}`) },
   { title: 'Claims', text: 'Steps, papers and reasons for rejection', ids: ['page.claims', ...withPrefix('claim.')] },
   { title: 'Rules', text: 'IRDAI rules and time limits', ids: ['rules', 'page.rules'] },
-  { title: 'Other pages', text: 'About and founder photos, contact, renewal, customer account and lists', ids: ['page.about', 'page.contact', 'page.renewal', 'page.account', 'page.quote', 'page.all', 'directory', 'page.notFound'] },
+  { title: 'Other pages', text: 'About and founder photos, contact, support, renewal, customer account and lists', ids: ['page.about', 'page.contact', 'page.support', 'page.renewal', 'page.account', 'page.quote', 'page.all', 'directory', 'page.notFound'] },
   { title: 'Menu, buttons and forms', text: 'Words that appear on many pages', ids: ['page.frame', 'page.forms', 'page.product', 'groups'] },
   { title: 'Legal pages', text: 'Privacy, terms and other policies', ids: withPrefix('legal.') },
 ];
 
 export const productChoices = products.map(({ slug, name }) => [slug, name]);
 export const pathChoices = [
-  ...Object.entries(PAGES).filter(([id]) => ['page.home', 'page.about', 'page.contact', 'page.renewal', 'page.claims', 'page.account', 'page.rules', 'page.all', 'page.quote'].includes(id)).map(([, [title, path]]) => [path, title === 'Headings on the rules page' ? 'Rules and rights' : title]),
+  ...Object.entries(PAGES).filter(([id]) => ['page.home', 'page.about', 'page.contact', 'page.support', 'page.renewal', 'page.claims', 'page.account', 'page.rules', 'page.all', 'page.quote'].includes(id)).map(([, [title, path]]) => [path, title === 'Headings on the rules page' ? 'Rules and rights' : title]),
   ...withPrefix('legal.').map((id) => [`/${parseId(id)[1]}`, originals[id].title]),
   ...products.map(({ slug, name }) => [`/${slug}`, name]),
 ];

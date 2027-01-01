@@ -1,4 +1,4 @@
-import { daysLeft, formatDay } from '../src/lib/policies.js';
+import { daysLeft, formatDay, productOf } from '../src/lib/policies.js';
 import { site } from '../src/data/site.js';
 import { sha256 } from './codes.js';
 import { db } from './firebase.js';
@@ -13,9 +13,9 @@ const dayInIndia = (now) => new Date(now + 5.5 * 3600000).toISOString().slice(0,
 const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY).toISOString().slice(0, 10);
 
 const whenText = (days) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
-const lineFor = ({ product, about, insurer, number, holder, expires, days }) => [
-  `${product}${about ? ` for ${about}` : ''}`,
-  `Name: ${holder}`,
+const lineFor = ({ about, insurer, number, holder, expires, days, ...policy }) => [
+  `${productOf(policy)}${about ? ` for ${about}` : ''}`,
+  holder && `Name: ${holder}`,
   insurer && `Insurer: ${insurer}`,
   number && `Policy number: ${number}`,
   `Ends on ${formatDay(expires)}, ${whenText(days)}`,
@@ -59,7 +59,7 @@ const claim = async (entries, now) => {
 };
 
 const removeOld = async (now) => {
-  for (const name of ['codes', 'limits', 'reminders']) {
+  for (const name of ['codes', 'limits', 'reminders', 'lead_mails']) {
     const old = await db.collection(name).where('until', '<', now).limit(400).get();
     const batch = db.batch();
     old.docs.forEach((item) => batch.delete(item.ref));
@@ -77,7 +77,7 @@ export const sendReminders = async (now = Date.now()) => {
     try {
       await sendMail({
         to: email,
-        subject: mine.length === 1 ? `Your ${mine[0].product.toLowerCase()} ends ${whenText(mine[0].days)}` : `${mine.length} policies end soon`,
+        subject: mine.length === 1 ? `Your ${productOf(mine[0]).toLowerCase()} ends ${whenText(mine[0].days)}` : `${mine.length} policies end soon`,
         lines: [
           mine.length === 1 ? 'This policy ends soon. Renew it before that day, so that you stay covered.' : 'These policies end soon. Renew them before that day, so that you stay covered.',
           ...mine.map(lineFor),

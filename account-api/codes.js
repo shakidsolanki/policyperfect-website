@@ -19,7 +19,7 @@ export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const codeRef = (email) => db.collection('codes').doc(sha256(email));
 
 /** Counts one use of `name`. Must run after all other reads of the transaction. */
-const counter = async (transaction, name, max, until) => {
+export const counter = async (transaction, name, max, until) => {
   const ref = db.collection('limits').doc(name);
   const count = (await transaction.get(ref)).data()?.count ?? 0;
   if (count >= max) throw new Problem('too-many');

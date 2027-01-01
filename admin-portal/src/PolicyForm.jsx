@@ -1,22 +1,24 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Download, MessageCircle, Phone } from 'lucide-react';
+import { Download, MessageCircle, Phone } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { cleanMobile, isValidMobile } from '../../src/lib/mobile.js';
-import { FILE_TYPES, expiryText, formatDay, isDay, isDue, isExpired, readFile, saveFile, viewersOf, withoutCountryCode } from '../../src/lib/policies.js';
+import { FILE_TYPES, expiryText, formatDay, isDay, isDue, isExpired, productOf, readFile, saveFile, viewersOf, withoutCountryCode } from '../../src/lib/policies.js';
 import { PERIODS, aboutLabel, byCategory, categoryOf, periodOf, readingText, tidyAbout, withChange, withDetails } from '../../src/lib/policyForm.js';
 import { readPolicy } from '../../src/lib/readPolicy.js';
 import Input from './Input';
+import { AMOUNTS, MONEY_FIELDS, PAID_BY, amountOf, moneyOf, rupees } from './lib/money';
 import { insurerNames, productsNow } from './lib/site';
 import { store } from './lib/store';
+import { titleOf } from './lib/titles';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELDS = ['mobile', 'holder', 'email', 'agentMobile', 'product', 'insurer', 'number', 'about', 'starts', 'expires', 'premium', 'note', 'reason'];
-const empty = { ...Object.fromEntries(FIELDS.map((name) => [name, ''])), period: '1' };
+const empty = { ...Object.fromEntries([...FIELDS, ...MONEY_FIELDS].map((name) => [name, ''])), period: '1' };
 
 /** An agent who sends the policy of a customer stays on it, so it does not vanish from their list. */
 const startValues = (policy) => {
   if (!policy) return empty;
-  const values = { ...Object.fromEntries(FIELDS.map((name) => [name, policy[name] ?? ''])), period: periodOf(policy) };
+  const values = { ...Object.fromEntries([...FIELDS.map((name) => [name, policy[name] ?? '']), ...MONEY_FIELDS.map((name) => [name, policy.money?.[name] ?? ''])]), period: periodOf(policy) };
   const sender = withoutCountryCode(policy.requestedBy);
   return policy.status === 'waiting' && sender && sender !== policy.mobile && !values.agentMobile ? { ...values, agentMobile: sender } : values;
 };
@@ -30,22 +32,24 @@ const withKnownCustomer = (values, policies, accounts) => {
   return { ...values, holder: values.holder || earlier?.holder || account?.name || '', email: values.email || earlier?.email || account?.email || '' };
 };
 
-const findProblems = (values, status) => {
+/** Every box may stay empty, but one of these is needed to find the policy again. */
+const findProblems = (values, status, hasFile) => {
   const found = {};
-  if (!isValidMobile(values.mobile)) found.mobile = 'Write a 10-digit mobile number. The policy opens for this number.';
-  if (values.holder.trim().length < 2) found.holder = 'Write the name on the policy.';
+  if (!hasFile && !['mobile', 'holder', 'about', 'number'].some((name) => values[name].trim())) found.holder = 'Write at least a name, a number or a vehicle, or choose the file.';
+  if (values.mobile.trim() && !isValidMobile(values.mobile)) found.mobile = 'Write a 10-digit mobile number or leave it empty.';
   if (values.email.trim() && !EMAIL.test(values.email.trim())) found.email = 'Check this email address or leave it empty.';
   if (values.agentMobile && !isValidMobile(values.agentMobile)) found.agentMobile = 'Write a 10-digit mobile number or leave it empty.';
-  if (!values.product) found.product = 'Choose one.';
   if (values.starts && !isDay(values.starts)) found.starts = 'Check this date.';
-  if (!isDay(values.expires)) found.expires = 'Choose the date printed on the policy.';
-  else if (values.starts && values.starts > values.expires) found.expires = 'This is before the start date.';
+  if (values.expires && !isDay(values.expires)) found.expires = 'Check this date.';
+  else if (values.expires && values.starts && values.starts > values.expires) found.expires = 'This is before the start date.';
+  AMOUNTS.filter((name) => Number.isNaN(amountOf(values[name]))).forEach((name) => { found[name] = 'Write only the amount, for example 1500.'; });
   if (status === 'rejected' && !values.reason.trim()) found.reason = 'Tell the customer why.';
   return found;
 };
 
-const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
+const PolicyForm = ({ policy, onSaved }) => {
   const formRef = useRef(null);
+  const moneyRef = useRef(null);
   const { saved, policies, accounts } = useOutletContext();
   const [values, setValues] = useState(() => startValues(policy));
   const [file, setFile] = useState(null);
@@ -55,6 +59,7 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   const byHand = useRef(new Set(policy ? FIELDS.filter((name) => policy[name]) : []));
   const latest = useRef(null);
   const [state, setState] = useState('');
+  const [moneyAtStart] = useState(() => MONEY_FIELDS.some((name) => policy?.money?.[name]));
 
   const categories = byCategory(productsNow(saved));
   const category = categoryOf(values.product, categories);
@@ -98,11 +103,12 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   };
 
   const save = async (status) => {
-    const found = findProblems(values, status);
+    const found = findProblems(values, status, Boolean(file || policy?.file));
     if (problems.file) found.file = problems.file;
     setProblems(found);
     const [first] = Object.keys(found);
     if (first) {
+      if (MONEY_FIELDS.includes(first)) moneyRef.current.open = true;
       formRef.current.elements[first]?.focus();
       return;
     }
@@ -110,9 +116,10 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
     const tidy = Object.fromEntries(FIELDS.map((key) => [key, values[key].trim()]));
     tidy.email = tidy.email.toLowerCase();
     tidy.about = tidyAbout(tidy.about, category);
-    const numbers = { mobile: cleanMobile(tidy.mobile), agentMobile: tidy.agentMobile && cleanMobile(tidy.agentMobile) };
+    const money = Object.fromEntries(MONEY_FIELDS.map((key) => [key, AMOUNTS.includes(key) ? amountOf(values[key]) ?? '' : values[key].trim()]));
+    const numbers = { mobile: tidy.mobile && cleanMobile(tidy.mobile), agentMobile: tidy.agentMobile && cleanMobile(tidy.agentMobile) };
     try {
-      const id = await store.savePolicy(policy, { ...tidy, ...numbers, viewers: viewersOf(numbers), status, reason: status === 'rejected' ? tidy.reason : '' }, file);
+      const id = await store.savePolicy(policy, { ...tidy, ...numbers, viewers: viewersOf(numbers), status, reason: status === 'rejected' ? tidy.reason : '' }, file, money);
       setFile(null);
       setState('saved');
       onSaved(id);
@@ -139,19 +146,22 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
   );
 
   const status = policy?.status ?? 'active';
-  const reminder = policy && `Hello ${policy.holder}, your ${policy.product.toLowerCase()}${policy.about ? ` for ${policy.about}` : ''} ${isExpired(policy) ? 'expired' : 'expires'} on ${formatDay(policy.expires)}. Shall we send you the renewal quotes? Policy Perfect Insurance`;
-  const greeting = policy && `Hello ${policy.holder}, this is Policy Perfect Insurance about your ${policy.product.toLowerCase()}.`;
+  const hello = policy?.holder ? `Hello ${policy.holder}` : 'Hello';
+  const product = policy && productOf(policy).toLowerCase();
+  const { pending, left } = moneyOf({ premium: values.premium, money: values });
+  const reminder = policy && `${hello}, your ${product}${policy.about ? ` for ${policy.about}` : ''} ${isExpired(policy) ? 'expired' : 'expires'} on ${formatDay(policy.expires)}. Shall we send you the renewal quotes? Policy Perfect Insurance`;
+  const greeting = policy && `${hello}, this is Policy Perfect Insurance about your ${product}.`;
   const message = { saving: 'Saving', saved: 'Saved', failed: 'Not saved. Check your internet and try again.', 'no-file': 'The file could not be opened. Try again.' }[state];
 
   return (
     <form className="record" ref={formRef} noValidate onChange={(event) => byHand.current.add(event.target.name)} onSubmit={(event) => { event.preventDefault(); save(status === 'waiting' ? 'active' : status); }}>
-      <button type="button" className="link back" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
-      <h2>{policy ? policy.holder : 'Add a policy'}</h2>
+      <h2>{policy ? titleOf(policy) : 'Add a policy'}</h2>
+      {!policy && <p className="muted">Fill in only what you have. Every box can stay empty.</p>}
       {policy && <p className="muted">{expiryText(policy)}{policy.requestedBy && `. Sent by ${withoutCountryCode(policy.requestedBy)}`}</p>}
       {policy && (
         <div className="row">
-          <a className="button button-plain" href={`tel:+91${policy.mobile}`}><Phone size={18} aria-hidden="true" />{policy.mobile}</a>
-          <a className="button button-plain" href={`https://wa.me/91${policy.mobile}?text=${encodeURIComponent(status === 'active' && (isDue(policy) || isExpired(policy)) ? reminder : greeting)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden="true" />{status === 'active' && (isDue(policy) || isExpired(policy)) ? 'Send renewal reminder' : 'WhatsApp'}</a>
+          {policy.mobile && <a className="button button-plain" href={`tel:+91${policy.mobile}`}><Phone size={18} aria-hidden="true" />{policy.mobile}</a>}
+          {policy.mobile && <a className="button button-plain" href={`https://wa.me/91${policy.mobile}?text=${encodeURIComponent(status === 'active' && (isDue(policy) || isExpired(policy)) ? reminder : greeting)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden="true" />{status === 'active' && (isDue(policy) || isExpired(policy)) ? 'Send renewal reminder' : 'WhatsApp'}</a>}
           {policy.file && <button type="button" className="button button-plain" onClick={open}><Download size={18} aria-hidden="true" />Open the file</button>}
         </div>
       )}
@@ -161,16 +171,17 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
       <div className="record-grid">
         {input('mobile', 'Mobile number', { type: 'tel', maxLength: 16 })}
         {input('holder', 'Name on the policy', { maxLength: 80 })}
-        {input('email', 'Email, for sign-in and reminders', { type: 'email', maxLength: 120, optional: true })}
-        {input('agentMobile', 'Agent mobile, sees this policy too', { type: 'tel', maxLength: 16, optional: true })}
+        {input('email', 'Email, for sign-in and reminders', { type: 'email', maxLength: 120 })}
+        {input('agentMobile', 'Agent mobile, sees this policy too', { type: 'tel', maxLength: 16 })}
       </div>
+      <p className="muted record-tip">With a mobile number the customer can open this policy in their account.</p>
       <h3>Policy</h3>
       <div className="record-grid">
         {input('product', 'Insurance', { groups: unknown ? [...categories, ['Saved as', [values.product]]] : categories })}
-        {input('insurer', 'Insurance company', { maxLength: 80, suggestions: insurerNames(saved), placeholder: 'Type a few letters', optional: true })}
-        {input('about', values.product ? aboutLabel(category) : 'Vehicle number or who is covered', { maxLength: 120, optional: true })}
-        {input('number', 'Policy number', { maxLength: 60, optional: true })}
-        {input('premium', 'Premium', { maxLength: 40, optional: true })}
+        {input('insurer', 'Insurance company', { maxLength: 80, suggestions: insurerNames(saved), placeholder: 'Type a few letters' })}
+        {input('about', values.product ? aboutLabel(category) : 'Vehicle number or who is covered', { maxLength: 120 })}
+        {input('number', 'Policy number', { maxLength: 60 })}
+        {input('premium', 'Premium', { maxLength: 40 })}
       </div>
       <h3>Dates</h3>
       <div className="record-grid record-dates">
@@ -178,10 +189,27 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
         {input('period', 'Period', { options: PERIODS })}
         {input('expires', 'Expires on', { type: 'date' })}
       </div>
-      <p className="muted record-tip">The end date fills itself from the start date and period. You can still change it.</p>
+      <p className="muted record-tip">The end date fills itself from the start date and period. You can still change it. Without an end date there is no renewal reminder.</p>
       <h3>{policy ? 'File and note' : 'Note'}</h3>
       {policy && filePart}
-      {input('note', 'Note for the customer', { long: true, maxLength: 500, optional: true })}
+      {input('note', 'Note for the customer', { long: true, maxLength: 500 })}
+
+      <details className="money" ref={moneyRef} open={moneyAtStart}>
+        <summary>Payment and cashback <span>only you see this</span></summary>
+        <div className="record-grid">
+          {input('received', 'Received from the customer', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
+          {input('paidBy', 'Paid by', { options: [['', 'Not written'], ...PAID_BY] })}
+          {input('commission', 'Your commission', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
+          {input('cashback', 'Cashback given', { inputMode: 'decimal', maxLength: 16, placeholder: '₹' })}
+        </div>
+        {(pending !== null || left !== null) && !Number.isNaN(pending ?? 0) && !Number.isNaN(left ?? 0) && (
+          <dl className="money-sum">
+            {pending !== null && <div><dt>Still to receive</dt><dd className={pending > 0 ? 'problem' : 'good'}>{rupees(pending)}</dd></div>}
+            {left !== null && <div><dt>Left after cashback</dt><dd>{rupees(left)}</dd></div>}
+          </dl>
+        )}
+        {input('privateNote', 'Private note', { long: true, maxLength: 1000 })}
+      </details>
       {status !== 'active' && input('reason', 'Reason, if you do not accept it', { long: true, maxLength: 300 })}
 
       <div className="row record-end">
@@ -189,7 +217,6 @@ const PolicyForm = ({ policy, onClose, onSaved, onDelete }) => {
         {status === 'waiting' && <button type="button" className="button button-plain" onClick={() => save('rejected')} disabled={state === 'saving'}>Do not accept</button>}
         {status === 'rejected' && <button type="button" className="button button-plain" onClick={() => save('active')} disabled={state === 'saving'}>Approve after all</button>}
         <p role="status" className={['failed', 'no-file'].includes(state) ? 'problem' : 'good'}>{message}</p>
-        {onDelete && <button type="button" className="link danger" onClick={onDelete}>Delete policy</button>}
       </div>
     </form>
   );

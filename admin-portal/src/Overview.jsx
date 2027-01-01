@@ -1,7 +1,8 @@
-import { Phone } from 'lucide-react';
+import { CarFront, Phone, Plus } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { expiryText, isClosed, isDue, nextFirst } from '../../src/lib/policies.js';
 import { TYPES, monthStart, perDay, timeSince } from './lib/leads';
+import { titleOf } from './lib/titles';
 
 const DAYS = 14;
 const WAITING_SHOWN = 6;
@@ -12,14 +13,24 @@ const change = (now, before) => {
 };
 
 const Overview = () => {
-  const { leads, policies, claims, accounts } = useOutletContext();
+  const { enquiries: leads, support, policies, claims, accounts, hidden } = useOutletContext();
   if (!leads) return <p className="empty" role="status">Loading enquiries</p>;
 
-  const toCheck = policies?.filter(({ status }) => status === 'waiting').length ?? 0;
-  const newAccounts = accounts?.filter(({ status }) => status === 'waiting').length ?? 0;
-  const due = (policies ?? []).filter((policy) => policy.status === 'active' && isDue(policy)).sort(nextFirst);
-  const openClaims = claims?.filter((claim) => !isClosed(claim)).length ?? 0;
-  const waiting = leads.filter(({ status }) => status === 'New');
+  const shown = (items) => (items ?? []).filter(({ id }) => !hidden.has(id));
+  const toCheck = shown(policies).filter(({ status }) => status === 'waiting').length;
+  const newAccounts = shown(accounts).filter(({ status }) => status === 'waiting').length;
+  const due = shown(policies).filter((policy) => policy.status === 'active' && isDue(policy)).sort(nextFirst);
+  const openClaims = shown(claims).filter((claim) => !isClosed(claim)).length;
+  const waiting = shown(leads).filter(({ status }) => status === 'New');
+  const openSupport = shown(support).filter(({ status }) => status !== 'Solved').length;
+  const tiles = [
+    ['New enquiries', waiting.length, '/enquiries?show=New'],
+    ['Support to answer', openSupport, '/support'],
+    ['Renewals in 60 days', due.length, '/policies?show=Due+in+60+days'],
+    ['Policies to check', toCheck, '/policies?show=To+check'],
+    ['Customers to check', newAccounts, '/customers?show=To+check'],
+    ['Open claims', openClaims, '/claims'],
+  ];
   const since = monthStart(0);
   const today = new Date();
   const inMonth = leads.filter(({ createdAt }) => createdAt >= since);
@@ -34,11 +45,21 @@ const Overview = () => {
 
   return (
     <>
-      <header className="page-top"><h1>{today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</h1></header>
+      <header className="page-top"><h1>{today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+        <div className="page-buttons">
+          <Link className="button button-plain wide-only" to="/vehicles"><CarFront size={18} aria-hidden="true" />Search vehicle</Link>
+          <Link className="button button-plain" to="/claims/new"><Plus size={18} aria-hidden="true" />Add claim</Link>
+          <Link className="button" to="/policies/new"><Plus size={18} aria-hidden="true" />Add policy</Link>
+        </div>
+      </header>
+
+      <ul className="tiles">
+        {tiles.map(([label, count, to]) => <li key={label}><Link to={to} className={count ? 'tile' : 'tile tile-none'}><b>{count}</b><span>{label}</span></Link></li>)}
+      </ul>
 
       <div className="overview">
         <section className="card waiting">
-          <div className="card-top"><h2>{waiting.length ? `${waiting.length} waiting for a call` : 'Nobody is waiting for a call'}</h2>{waiting.length > 0 && <Link to="/enquiries?status=New">See all</Link>}</div>
+          <div className="card-top"><h2>{waiting.length ? `${waiting.length} waiting for a call` : 'Nobody is waiting for a call'}</h2>{waiting.length > 0 && <Link to="/enquiries?show=New">See all</Link>}</div>
           {waiting.length === 0 && <p className="empty">New enquiries from the website appear here.</p>}
           <ul>
             {waiting.slice(0, WAITING_SHOWN).map((lead) => (
@@ -51,11 +72,25 @@ const Overview = () => {
           </ul>
         </section>
 
+        <section className="card waiting">
+          <div className="card-top"><h2>{due.length ? `${due.length} renewals in 60 days` : 'No renewals in 60 days'}</h2>{due.length > 0 && <Link to="/policies?show=Due+in+60+days">See all</Link>}</div>
+          <ul>
+            {due.slice(0, WAITING_SHOWN).map((policy) => (
+              <li key={policy.id}>
+                <Link to={`/policies/${policy.id}`}><strong>{titleOf(policy)}</strong><span>{[policy.product, policy.about].filter(Boolean).join(', ')}</span></Link>
+                <span className="wait">{expiryText(policy)}</span>
+                {policy.mobile && <a className="call" href={`tel:+91${policy.mobile}`} aria-label={`Call ${titleOf(policy)}`}><Phone size={16} aria-hidden="true" /><span>{policy.mobile}</span></a>}
+              </li>
+            ))}
+          </ul>
+          {due.length === 0 && <p className="empty">Policies that end soon appear here.</p>}
+        </section>
+
         <section className="card figures" aria-label="This month">
           <dl>
             <div><dt>Enquiries this month</dt><dd>{inMonth.length}<span>{change(inMonth.length, before.length)}</span></dd></div>
             <div><dt>Policies won this month</dt><dd>{won(inMonth)}<span>{change(won(inMonth), won(before))}</span></dd></div>
-            <div><dt>Quote given, no answer yet</dt><dd>{quoted}<span><Link to="/enquiries?status=Quoted">Call them again</Link></span></dd></div>
+            <div><dt>Quote given, no answer yet</dt><dd>{quoted}<span><Link to="/enquiries?show=Quoted">Call them again</Link></span></dd></div>
           </dl>
         </section>
 
@@ -70,20 +105,6 @@ const Overview = () => {
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="card waiting">
-          <div className="card-top"><h2>{due.length ? `${due.length} renewals in 60 days` : 'No renewals in 60 days'}</h2>{due.length > 0 && <Link to="/policies?show=Due+in+60+days">See all</Link>}</div>
-          <ul>
-            {due.slice(0, WAITING_SHOWN).map((policy) => (
-              <li key={policy.id}>
-                <Link to={`/policies/${policy.id}`}><strong>{policy.holder}</strong><span>{[policy.product, policy.about].filter(Boolean).join(', ')}</span></Link>
-                <span className="wait">{expiryText(policy)}</span>
-                <a className="call" href={`tel:+91${policy.mobile}`} aria-label={`Call ${policy.holder}`}><Phone size={16} aria-hidden="true" /><span>{policy.mobile}</span></a>
-              </li>
-            ))}
-          </ul>
-          <p className="card-links"><Link to="/policies?show=To+check">{toCheck} {toCheck === 1 ? 'policy' : 'policies'} to check</Link><Link to="/customers?show=To+check">{newAccounts} {newAccounts === 1 ? 'customer' : 'customers'} to check</Link><Link to="/claims">{openClaims} open {openClaims === 1 ? 'claim' : 'claims'}</Link></p>
         </section>
 
         <section className="card">

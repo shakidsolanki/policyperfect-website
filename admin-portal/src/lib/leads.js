@@ -1,5 +1,8 @@
-export const STATUSES = ['New', 'Called', 'Quoted', 'Won', 'Lost'];
-export const TYPES = { quote: 'Quote', renewal: 'Renewal', claim: 'Claim', contact: 'Message' };
+const STATUSES = ['New', 'Called', 'Quoted', 'Won', 'Lost'];
+const SUPPORT_STATUSES = ['New', 'Working', 'Solved'];
+export const statusesOf = (type) => (type === 'support' ? SUPPORT_STATUSES : STATUSES);
+export const STATUS_TONES = { New: 'new', Called: 'busy', Quoted: 'busy', Working: 'busy', Won: 'good', Solved: 'good', Lost: 'off' };
+export const TYPES = { quote: 'Quote', renewal: 'Renewal', claim: 'Claim', contact: 'Message', support: 'Support' };
 
 export const normaliseLead = (data) => ({
   id: data.id,
@@ -10,7 +13,7 @@ export const normaliseLead = (data) => ({
   details: data.details ?? '',
   message: data.message ?? '',
   page: data.page ?? '',
-  status: STATUSES.includes(data.status) ? data.status : 'New',
+  status: statusesOf(data.type).includes(data.status) ? data.status : 'New',
   note: data.note ?? '',
   createdAt: data.createdAt?.toDate?.() ?? null,
 });

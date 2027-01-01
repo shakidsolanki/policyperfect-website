@@ -20,7 +20,7 @@ export const putSavedContent = (text) => applyContent(parseContent(text));
 export const listPages = () => {
   const products = shownProducts().map(({ slug }) => `/${slug}`);
   return {
-    main: ['/', ...products, '/all-insurance', '/get-quote', '/policy-renewal', '/claim-assistance', '/insurance-rules', '/about-us', '/contact-us', ...(pages.account.on ? [ACCOUNT] : []), ...Object.keys(legalPages).map((slug) => `/${slug}`)],
+    main: ['/', ...products, '/all-insurance', '/get-quote', '/policy-renewal', '/claim-assistance', '/insurance-rules', '/about-us', '/contact-us', '/support', ...(pages.account.on ? [ACCOUNT] : []), ...Object.keys(legalPages).map((slug) => `/${slug}`)],
     // The account is written even while it is off, so it works as soon as it is switched on.
     others: [...products.map((path) => `/get-quote${path}`), ...(pages.account.on ? [] : [ACCOUNT])],
   };

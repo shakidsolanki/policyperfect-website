@@ -1,108 +1,99 @@
 import { useMemo, useState } from 'react';
 import { Download, Plus } from 'lucide-react';
-import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import { downloadPolicies, expiryText, isDue, isExpired, nextFirst } from '../../src/lib/policies.js';
 import { byCategory, categoryOf } from '../../src/lib/policyForm.js';
 import PolicyForm from './PolicyForm';
+import Records from './Records';
+import { POLICY_PERIODS, isPending, moneyColumns, rupees, startedIn, sumsOf } from './lib/money';
 import { productsNow } from './lib/site';
 import { store } from './lib/store';
+import { titleOf } from './lib/titles';
+import { useFilters } from './lib/useFilters';
 
+const isActive = ({ status }) => status === 'active';
 const TABS = {
   All: () => true,
   'To check': ({ status }) => status === 'waiting',
-  'Due in 60 days': (policy) => policy.status === 'active' && isDue(policy),
-  Expired: (policy) => policy.status === 'active' && isExpired(policy),
+  'Due in 60 days': (policy) => isActive(policy) && isDue(policy),
+  Expired: (policy) => isActive(policy) && isExpired(policy),
+  'Money pending': isPending,
   'Not accepted': ({ status }) => status === 'rejected',
 };
-const STATUS = { waiting: 'To check', rejected: 'Not accepted' };
+
+const stateOf = (policy) => {
+  if (policy.status === 'waiting') return { status: 'To check', tone: 'new' };
+  if (policy.status === 'rejected') return { status: 'Not accepted', tone: 'off' };
+  if (isExpired(policy)) return { status: 'Expired', tone: 'bad' };
+  return isDue(policy) ? { status: 'Renew soon', tone: 'new' } : {};
+};
+
+const Sums = ({ policies }) => (
+  <details className="card sums">
+    <summary>Accounts of {policies.length === 1 ? 'this policy' : `these ${policies.length} policies`}</summary>
+    <dl>{sumsOf(policies).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{rupees(amount)}</dd></div>)}</dl>
+    <p className="muted">Counts the policies in the list below. Choose a tab, a category or a period to change it. Only you see this.</p>
+  </details>
+);
 
 const Policies = () => {
   const { policies, saved } = useOutletContext();
-  const { openId } = useParams();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [error, setError] = useState('');
-  const [making, setMaking] = useState(false);
+  const [filter, setFilter] = useFilters();
+  const [excel, setExcel] = useState('');
 
-  const tab = TABS[params.get('show')] ? params.get('show') : 'All';
-  const search = params.get('search') ?? '';
-  const category = params.get('category') ?? '';
+  const category = filter('category');
+  const period = POLICY_PERIODS[filter('period')] ? filter('period') : '';
   const categories = useMemo(() => byCategory(productsNow(saved)), [saved]);
-  const filter = (key, value) => setParams((now) => { if (value) now.set(key, value); else now.delete(key); return now; }, { replace: true });
-  const go = (id) => navigate({ pathname: id ? `/policies/${id}` : '/policies', search: params.toString() });
+  const items = useMemo(() => policies
+    ?.filter((policy) => (!category || categoryOf(policy.product, categories) === category) && (!period || startedIn(period)(policy)))
+    .sort(nextFirst), [policies, category, period, categories]);
 
-  const found = useMemo(() => {
-    const words = search.trim().toLowerCase();
-    return (policies ?? []).filter((policy) => !category || categoryOf(policy.product, categories) === category).filter((policy) => !words || [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about].join(' ').toLowerCase().includes(words)).sort(nextFirst);
-  }, [policies, search, category, categories]);
-  const visible = found.filter(TABS[tab]);
-  const open = policies?.find(({ id }) => id === openId);
-
-  const download = async () => {
-    setMaking(true);
+  const download = async (visible) => {
+    setExcel('making');
     try {
-      await downloadPolicies(visible, { office: true, categoryOf: (product) => categoryOf(product, categories) });
-      setError('');
-    } catch (failure) {
-      console.error('Excel was not made:', failure);
-      setError('The Excel file could not be made. Try again.');
-    }
-    setMaking(false);
-  };
-
-  const remove = async (policy) => {
-    if (!window.confirm(`Delete the policy of ${policy.holder} and its file? This cannot be undone.`)) return;
-    try {
-      await store.deletePolicy(policy);
-      go();
-    } catch (failure) {
-      console.error('Policy was not deleted:', failure);
-      setError('The policy was not deleted. Try again.');
+      await downloadPolicies(visible, { office: true, categoryOf: (product) => categoryOf(product, categories), more: moneyColumns });
+      setExcel('');
+    } catch (error) {
+      console.error('Excel was not made:', error);
+      setExcel('failed');
     }
   };
 
   return (
-    <>
-      <header className="page-top">
-        <h1>Policies</h1>
-        <div className="page-buttons">
-          <button type="button" className="button button-plain" onClick={download} disabled={!visible.length || making}><Download size={18} aria-hidden="true" />{making ? 'Making the file' : `Excel, ${visible.length} ${visible.length === 1 ? 'row' : 'rows'}`}</button>
+    <Records
+      title="Policies"
+      noun="policy"
+      many="policies"
+      path="/policies"
+      tabs={TABS}
+      items={items}
+      placeholder="Name, number, vehicle or insurer"
+      emptyText="No policies yet. Add one, and the customer can download it from their account."
+      searchIn={(policy) => [policy.holder, policy.mobile, policy.email, policy.agentMobile, policy.product, policy.insurer, policy.number, policy.about, policy.money?.privateNote]}
+      row={(policy) => ({ name: titleOf(policy), time: expiryText(policy), line: [policy.product, policy.holder && policy.about].filter(Boolean).join(', '), ...stateOf(policy) })}
+      deleteNote="The policy, its file and its accounts are deleted for you and the customer. This cannot be undone."
+      onDelete={(policy) => store.deletePolicy(policy)}
+      buttons={(visible, go) => (
+        <>
+          <button type="button" className="button button-plain" onClick={() => download(visible)} disabled={!visible.length || excel === 'making'}><Download size={18} aria-hidden="true" />{excel === 'making' ? 'Making the file' : 'Excel'}</button>
           <button type="button" className="button" onClick={() => go('new')}><Plus size={18} aria-hidden="true" />Add policy</button>
-        </div>
-      </header>
-      {error && <p role="alert" className="notice">{error}</p>}
-
-      <div className={openId ? 'card leads leads-open' : 'card leads'}>
-        <section className="list" aria-label="List of policies">
-          <div className="tabs">
-            {Object.entries(TABS).map(([name, has]) => (
-              <button type="button" key={name} aria-pressed={tab === name} onClick={() => filter('show', name === 'All' ? '' : name)}>{name} <span>{found.filter(has).length}</span></button>
-            ))}
-          </div>
-          <div className="filters">
-            <input type="search" placeholder="Name, number, vehicle or insurer" aria-label="Search policies" value={search} onChange={(event) => filter('search', event.target.value)} />
-            <select aria-label="Category" value={category} onChange={(event) => filter('category', event.target.value)}><option value="">All insurance</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select>
-          </div>
-          {!policies && <p className="empty" role="status">Loading policies</p>}
-          {policies && !visible.length && <p className="empty">{policies.length ? 'Nothing matches.' : 'No policies yet. Add one, and the customer can download it from their account.'}</p>}
-          <ul>
-            {visible.map((policy) => (
-              <li key={policy.id}>
-                <button type="button" aria-current={policy.id === openId} onClick={() => go(policy.id)}>
-                  <strong>{policy.holder}</strong><time>{expiryText(policy)}</time>
-                  <span>{[policy.product, policy.about].filter(Boolean).join(', ')}</span>{STATUS[policy.status] && <span className="status status-New">{STATUS[policy.status]}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="detail" aria-label="Policy">
-          {openId === 'new' && <PolicyForm key="new" onClose={() => go()} onSaved={go} />}
-          {open && <PolicyForm key={open.id} policy={open} onClose={() => go()} onSaved={go} onDelete={() => remove(open)} />}
-          {!open && openId !== 'new' && <p className="empty">Choose a policy, or add a new one.</p>}
-        </section>
-      </div>
-    </>
+        </>
+      )}
+      above={(visible) => (
+        <>
+          {excel === 'failed' && <p role="alert" className="notice">The Excel file could not be made. Try again.</p>}
+          {visible.length > 0 && <Sums policies={visible} />}
+        </>
+      )}
+      filters={(
+        <>
+          <select aria-label="Category" value={category} onChange={(event) => setFilter('category', event.target.value)}><option value="">All insurance</option>{categories.map(([name]) => <option key={name}>{name}</option>)}</select>
+          <select aria-label="Period" value={period} onChange={(event) => setFilter('period', event.target.value)}><option value="">Any date</option>{Object.entries(POLICY_PERIODS).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}</select>
+        </>
+      )}
+    >
+      {(policy, go) => <PolicyForm key={policy?.id ?? 'new'} policy={policy} onSaved={go} />}
+    </Records>
   );
 };
 

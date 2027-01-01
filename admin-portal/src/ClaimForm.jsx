@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { MessageCircle, Phone, Trash2 } from 'lucide-react';
 import { cleanMobile, isValidMobile } from '../../src/lib/mobile.js';
-import { CLAIM_STAGES, formatDay, isDay, nextFirst, stageOf, today, usualNext, viewersOf } from '../../src/lib/policies.js';
+import { CLAIM_STAGES, formatDay, isDay, nextFirst, productOf, stageOf, today, usualNext, viewersOf } from '../../src/lib/policies.js';
 import Input from './Input';
 import { store } from './lib/store';
 
@@ -17,7 +17,7 @@ const findProblems = (values) => {
   return found;
 };
 
-const ClaimForm = ({ claim, policies, onClose, onSaved, onDelete }) => {
+const ClaimForm = ({ claim, policies, onSaved }) => {
   const formRef = useRef(null);
   const [values, setValues] = useState(() => Object.fromEntries(FIELDS.map((name) => [name, claim?.[name] ?? ''])));
   const [steps, setSteps] = useState(() => claim?.steps ?? [{ stage: CLAIM_STAGES[0], date: today(), note: '' }]);
@@ -31,7 +31,7 @@ const ClaimForm = ({ claim, policies, onClose, onSaved, onDelete }) => {
 
   const fillFrom = (id) => {
     const policy = active.find((item) => item.id === id);
-    if (policy) setValues({ ...values, holder: policy.holder, mobile: policy.mobile, agentMobile: policy.agentMobile, insurer: policy.insurer, policyNumber: policy.number, title: [policy.product.replace(/ insurance$/i, ''), 'claim', policy.about && `for ${policy.about}`].filter(Boolean).join(' ') });
+    if (policy) setValues({ ...values, holder: policy.holder, mobile: policy.mobile, agentMobile: policy.agentMobile, insurer: policy.insurer, policyNumber: policy.number, title: [productOf(policy).replace(/ (insurance|policy)$/i, ''), 'claim', policy.about && `for ${policy.about}`].filter(Boolean).join(' ') });
   };
 
   const save = async (nextSteps) => {
@@ -62,7 +62,6 @@ const ClaimForm = ({ claim, policies, onClose, onSaved, onDelete }) => {
 
   return (
     <form className="record" ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); save(steps); }}>
-      <button type="button" className="link back" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       <h2>{claim ? claim.title : 'Add a claim'}</h2>
       {claim && (
         <>
@@ -107,7 +106,6 @@ const ClaimForm = ({ claim, policies, onClose, onSaved, onDelete }) => {
       <div className="row record-end">
         <button type="submit" className={claim ? 'button button-plain' : 'button'} disabled={state === 'saving'}>{claim ? 'Save details' : 'Add claim'}</button>
         <p role="status" className={state === 'failed' ? 'problem' : 'good'}>{message}</p>
-        {onDelete && <button type="button" className="link danger" onClick={onDelete}>Delete claim</button>}
       </div>
     </form>
   );
